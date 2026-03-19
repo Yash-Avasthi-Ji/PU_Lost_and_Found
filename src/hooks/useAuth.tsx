@@ -12,6 +12,9 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  sendPasswordResetEmail: (email: string) => Promise<{ error: Error | null }>;
+  updatePassword: (password: string) => Promise<{ error: Error | null }>;
+  updateProfile: (fullName: string) => Promise<{ error: Error | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -81,8 +84,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  const sendPasswordResetEmail = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    return { error: error as Error | null };
+  };
+
+  const updatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    return { error: error as Error | null };
+  };
+
+  const updateProfile = async (fullName: string) => {
+    if (!user) return { error: new Error('Not authenticated') };
+    const { error } = await supabase.from('profiles').update({ full_name: fullName }).eq('user_id', user.id);
+    if (!error) {
+      setProfile(prev => prev ? { ...prev, full_name: fullName } : null);
+    }
+    return { error: error as Error | null };
+  };
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, role, profile, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, role, profile, signUp, signIn, signOut, sendPasswordResetEmail, updatePassword, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

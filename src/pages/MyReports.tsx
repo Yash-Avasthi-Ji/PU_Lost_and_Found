@@ -5,34 +5,37 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { SignedImage } from '@/components/SignedImage';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ITEM_CATEGORIES, CAMPUS_LOCATIONS } from '@/lib/types';
 import { uploadItemImage } from '@/lib/uploadImage';
-import { Plus, Calendar, MapPin, ImagePlus, X } from 'lucide-react';
+import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search } from 'lucide-react';
+
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function MyReports() {
   const { user } = useAuth();
   const [reports, setReports] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [form, setForm] = useState({
-    title: '', description: '', category: 'Other', color: '',
+    title: '', description: '', category: 'Other', color: '', brand: '',
     last_seen_location: '', date_lost: new Date().toISOString().split('T')[0],
   });
 
   const fetchReports = async () => {
     if (!user) return;
+    setFetching(true);
     const { data } = await supabase.from('lost_reports').select('*').eq('student_id', user.id).order('created_at', { ascending: false });
     setReports(data || []);
+    setFetching(false);
   };
 
   useEffect(() => { fetchReports(); }, [user]);
@@ -64,17 +67,14 @@ export default function MyReports() {
 
       const { error } = await supabase.from('lost_reports').insert({ ...form, image_url, student_id: user.id });
       if (error) throw error;
-      toast.success('Report submitted!');
+      toast.success('Report submitted successfully!');
       setOpen(false);
-      setForm({ title: '', description: '', category: 'Other', color: '', last_seen_location: '', date_lost: new Date().toISOString().split('T')[0] });
+      setForm({ title: '', description: '', category: 'Other', color: '', brand: '', last_seen_location: '', date_lost: new Date().toISOString().split('T')[0] });
       setImageFile(null);
       setImagePreview(null);
       fetchReports();
+      // Matching handled automatically by database triggers
 
-      // Trigger matching engine for the new report
-      try {
-        await supabase.functions.invoke('match-items', { body: {} });
-      } catch { /* best-effort */ }
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -86,108 +86,198 @@ export default function MyReports() {
 
   return (
     <DashboardLayout>
-      <div className="page-header flex items-start justify-between">
-        <div>
-          <h1 className="page-title">My Lost Reports</h1>
-          <p className="page-subtitle">Items you've reported as lost</p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button className="gap-2"><Plus className="h-4 w-4" />Report Lost Item</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Report a Lost Item</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Title *</Label>
-                  <Input value={form.title} onChange={e => update('title', e.target.value)} placeholder="My Blue Backpack" required />
+      <div className="flex flex-col gap-8 pb-12 w-full max-w-7xl mx-auto">
+        
+        {/* Header Section */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 p-8 sm:p-10 text-white shadow-xl"
+        >
+          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+          
+          <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tight mb-2 drop-shadow-md">My Lost Reports</h1>
+              <p className="text-blue-100 text-lg font-medium max-w-xl">
+                Track items you've lost. We automatically match these against found items and notify you.
+              </p>
+            </div>
+            
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button size="lg" className="gap-2 shrink-0 bg-white text-blue-700 hover:bg-blue-50 shadow-lg font-bold rounded-2xl h-14 px-6 transition-transform active:scale-95">
+                  <Plus className="h-5 w-5" />
+                  Report New Item
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white pb-8">
+                  <DialogHeader>
+                    <DialogTitle className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">Report a Lost Item</DialogTitle>
+                  </DialogHeader>
+                  <p className="text-blue-100 text-sm mt-1">Provide as many details as possible for better matching.</p>
                 </div>
-                <div className="space-y-2">
-                  <Label>Category</Label>
-                  <Select value={form.category} onValueChange={v => update('category', v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{ITEM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Description *</Label>
-                <Textarea value={form.description} onChange={e => update('description', e.target.value)} placeholder="Describe what you lost..." required />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Color</Label>
-                  <Input value={form.color} onChange={e => update('color', e.target.value)} placeholder="Blue" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Last Seen Location</Label>
-                  <Select value={form.last_seen_location} onValueChange={v => update('last_seen_location', v)}>
-                    <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
-                    <SelectContent>{CAMPUS_LOCATIONS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Date Lost</Label>
-                <Input type="date" value={form.date_lost} onChange={e => update('date_lost', e.target.value)} />
-              </div>
-              {/* Image Upload */}
-              <div className="space-y-2">
-                <Label>Photo (optional)</Label>
-                {imagePreview ? (
-                  <div className="relative w-fit">
-                    <img src={imagePreview} alt="Preview" className="h-24 w-24 rounded-lg object-cover border border-border" />
-                    <button type="button" onClick={removeImage} className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground">
-                      <X className="h-3 w-3" />
-                    </button>
+                
+                <form onSubmit={handleSubmit} className="p-6 pt-2 space-y-6 -mt-4 bg-background rounded-t-3xl relative z-10">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label className="font-semibold text-foreground/80">Title *</Label>
+                      <Input value={form.title} onChange={e => update('title', e.target.value)} placeholder="E.g. Blue Nike Backpack" required className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11 transition-colors" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="font-semibold text-foreground/80">Category</Label>
+                      <Select value={form.category} onValueChange={v => update('category', v)}>
+                        <SelectTrigger className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">{ITEM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                ) : (
-                  <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border hover:border-primary/50 transition-colors">
-                    <ImagePlus className="h-5 w-5 text-muted-foreground" />
-                    <span className="mt-1 text-xs text-muted-foreground">Upload</span>
-                    <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-                  </label>
-                )}
-              </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Submitting...' : 'Submit Report'}
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-foreground/80">Description *</Label>
+                    <Textarea value={form.description} onChange={e => update('description', e.target.value)} placeholder="Describe identifying features, contents, damage, etc..." required className="rounded-xl bg-muted/50 border-transparent focus:bg-background min-h-[100px] resize-none transition-colors" />
+                  </div>
+                  
+                  <div className="grid gap-5 sm:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label className="font-semibold text-foreground/80">Color</Label>
+                      <Input value={form.color} onChange={e => update('color', e.target.value)} placeholder="Blue" className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11 transition-colors" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="font-semibold text-foreground/80">Brand</Label>
+                      <Input value={form.brand} onChange={e => update('brand', e.target.value)} placeholder="Nike, Apple..." className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11 transition-colors" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="font-semibold text-foreground/80">Date Lost</Label>
+                      <Input type="date" value={form.date_lost} onChange={e => update('date_lost', e.target.value)} className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11 transition-colors block" />
+                    </div>
+                  </div>
 
-      {reports.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-          <p className="text-lg font-medium">No reports yet</p>
-          <p className="text-sm">Click "Report Lost Item" to get started</p>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {reports.map(r => (
-            <Card key={r.id} className="overflow-hidden transition-shadow hover:shadow-md">
-              <SignedImage storagePath={r.image_url} alt={r.title} className="h-40 w-full object-cover" />
-              <CardContent className="p-5">
-                <h3 className="mb-1 font-semibold">{r.title}</h3>
-                <p className="mb-3 line-clamp-2 text-sm text-muted-foreground">{r.description}</p>
-                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  {r.last_seen_location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{r.last_seen_location}</span>}
-                  <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{format(new Date(r.date_lost), 'MMM d, yyyy')}</span>
-                </div>
-                {(r.category || r.color) && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {r.category && <Badge variant="outline" className="text-xs">{r.category}</Badge>}
-                    {r.color && <Badge variant="outline" className="text-xs">{r.color}</Badge>}
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                        <Label className="font-semibold text-foreground/80">Last Seen Location</Label>
+                        <Select value={form.last_seen_location} onValueChange={v => update('last_seen_location', v)}>
+                          <SelectTrigger className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11"><SelectValue placeholder="Select location" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">{CAMPUS_LOCATIONS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-3">
+                      <Label className="font-semibold text-foreground/80">Reference Photo</Label>
+                      <div className="flex items-center gap-4">
+                        {imagePreview ? (
+                          <div className="relative group">
+                            <div className="h-16 w-16 rounded-xl overflow-hidden border-2 border-primary/20 bg-muted/50">
+                               <img src={imagePreview} alt="Preview" className="h-full w-full object-cover transition-transform group-hover:scale-110" />
+                            </div>
+                            <button type="button" onClick={removeImage} className="absolute -right-2 -top-2 rounded-full bg-destructive p-1.5 text-destructive-foreground shadow-md transition-transform hover:scale-110">
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="flex h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/20 hover:bg-muted/50 hover:border-primary/50 transition-all text-muted-foreground">
+                            <ImagePlus className="h-5 w-5" />
+                            <span className="text-sm font-medium">Upload Image</span>
+                            <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                          </label>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                  
+                  <Button type="submit" className="w-full rounded-2xl h-12 text-base font-bold shadow-lg shadow-primary/20 transition-all hover:shadow-primary/30" disabled={loading}>
+                    {loading ? 'Submitting Report...' : 'Submit Report'}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </motion.div>
+
+        {fetching ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
+            <p className="text-muted-foreground animate-pulse font-medium">Synchronizing reports...</p>
+          </div>
+        ) : reports.length === 0 ? (
+
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+            className="flex flex-col items-center justify-center py-20 px-4 text-center bg-muted/30 border border-dashed border-muted-foreground/30 rounded-3xl"
+          >
+            <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mb-4 border-8 border-background shadow-inner">
+               <Search className="h-8 w-8 text-muted-foreground/60" />
+            </div>
+            <h3 className="text-2xl font-bold text-foreground">No reports found</h3>
+            <p className="text-muted-foreground mt-2 max-w-sm mb-6">You haven't reported any lost items yet. When you do, they will appear here.</p>
+            <Button onClick={() => setOpen(true)} className="rounded-full px-8 shadow-sm">Report Lost Item</Button>
+          </motion.div>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <AnimatePresence>
+              {reports.map((r, i) => (
+                <motion.div
+                  key={r.id}
+                  initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="group flex flex-col overflow-hidden rounded-3xl border bg-background/60 backdrop-blur-md shadow-sm transition-all hover:shadow-xl hover:-translate-y-1 hover:border-primary/20"
+                >
+                  <div className="relative h-48 w-full bg-muted/30 overflow-hidden">
+                     {r.image_url ? (
+                        <img 
+                          src={`${supabase.storage.from('item-images').getPublicUrl(r.image_url).data.publicUrl}`} 
+                          alt={r.title} 
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                        />
+                     ) : (
+                        <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50 border-b">
+                           <Tag className="h-10 w-10 text-muted-foreground/30" />
+                        </div>
+                     )}
+                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 opacity-60" />
+                     
+                     {/* Floating status badge */}
+                     <div className="absolute top-3 left-3">
+                        <Badge className="bg-white/90 text-slate-800 hover:bg-white border-0 shadow-sm backdrop-blur-md font-bold px-3">
+                           {r.status || 'SEARCHING'}
+                        </Badge>
+                     </div>
+                  </div>
+                  
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-lg font-bold tracking-tight mb-2 line-clamp-1 group-hover:text-primary transition-colors">{r.title}</h3>
+                    <p className="mb-4 text-sm text-muted-foreground line-clamp-2 leading-relaxed flex-1">{r.description}</p>
+                    
+                    <div className="space-y-3 pt-4 border-t border-border/50">
+                       <div className="grid grid-cols-2 gap-2 text-xs font-medium text-muted-foreground/80">
+                         {r.last_seen_location && (
+                           <span className="flex items-center gap-1.5 bg-muted/50 p-1.5 rounded-lg">
+                             <MapPin className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+                             <span className="truncate">{r.last_seen_location}</span>
+                           </span>
+                         )}
+                         <span className="flex items-center gap-1.5 bg-muted/50 p-1.5 rounded-lg">
+                           <Calendar className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+                           <span className="truncate">{format(new Date(r.date_lost), 'MMM d, yy')}</span>
+                         </span>
+                       </div>
+                       
+                       {(r.category || r.color || r.brand) && (
+                         <div className="flex flex-wrap gap-1.5 pt-1">
+                           {r.category && <Badge variant="secondary" className="bg-primary/5 text-primary hover:bg-primary/10 border-0">{r.category}</Badge>}
+                           {r.brand && <Badge variant="secondary" className="bg-secondary/50 border-0">{r.brand}</Badge>}
+                           {r.color && <Badge variant="secondary" className="bg-secondary/50 border-0">{r.color}</Badge>}
+                         </div>
+                       )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+      </div>
     </DashboardLayout>
   );
 }

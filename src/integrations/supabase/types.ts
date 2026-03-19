@@ -142,6 +142,7 @@ export type Database = {
       }
       lost_reports: {
         Row: {
+          brand: string | null
           category: string
           color: string | null
           created_at: string
@@ -155,6 +156,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          brand?: string | null
           category?: string
           color?: string | null
           created_at?: string
@@ -168,6 +170,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          brand?: string | null
           category?: string
           color?: string | null
           created_at?: string

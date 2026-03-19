@@ -4,6 +4,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 function normalize(s: string | null | undefined): string {
@@ -35,7 +36,8 @@ function computeConfidence(
   const foundLoc = found.location_found;
   if (normalize(lostLoc) === normalize(foundLoc)) score += 20;
   if (lost.color && found.color && normalize(lost.color) === normalize(found.color)) score += 15;
-  score += wordOverlap(lost.title, found.title) * 20;
+  if (lost.brand && found.brand && normalize(lost.brand) === normalize(found.brand)) score += 15;
+  score += wordOverlap(lost.title, found.title) * 15;
   score += wordOverlap(lost.description, found.description) * 10;
   const daysDiff = dateDiffDays(lost.date_lost, found.date_found);
   if (daysDiff <= 1) score += 10;
@@ -64,12 +66,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    const anonClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
     const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await anonClient.auth.getUser(token);
-    if (userError || !userData?.user) {
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -77,15 +78,10 @@ Deno.serve(async (req) => {
     }
 
     // Verify caller has staff or admin role
-    const userId = userData.user.id;
-    
-    // Use service role client for data operations
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
-    
     const { data: roleData } = await supabase
       .from('user_roles')
       .select('role')
-      .eq('user_id', userId)
+      .eq('user_id', user.id)
       .maybeSingle();
 
     if (!roleData || !['staff', 'admin'].includes(roleData.role)) {

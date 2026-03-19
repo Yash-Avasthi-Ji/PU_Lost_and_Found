@@ -16,10 +16,15 @@ import AdminStats from "./pages/AdminStats";
 import AdminUsers from "./pages/AdminUsers";
 import AdminAudit from "./pages/AdminAudit";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
+import Profile from "./pages/Profile";
+
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
+
   const { user, loading } = useAuth();
   if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
   if (!user) return <Navigate to="/auth" replace />;
@@ -46,12 +51,14 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/found-items" element={<ProtectedRoute><FoundItems /></ProtectedRoute>} />
+      <Route path="/found-items" element={<RoleRoute roles={['staff', 'admin']}><FoundItems /></RoleRoute>} />
       <Route path="/register-item" element={<RoleRoute roles={['staff', 'admin']}><RegisterItem /></RoleRoute>} />
       <Route path="/my-reports" element={<ProtectedRoute><MyReports /></ProtectedRoute>} />
       <Route path="/my-matches" element={<ProtectedRoute><MyMatches /></ProtectedRoute>} />
       <Route path="/my-claims" element={<ProtectedRoute><MyClaims /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/review-claims" element={<RoleRoute roles={['staff', 'admin']}><ReviewClaims /></RoleRoute>} />
       <Route path="/admin/stats" element={<RoleRoute roles={['admin']}><AdminStats /></RoleRoute>} />
       <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsers /></RoleRoute>} />
@@ -62,17 +69,20 @@ function AppRoutes() {
 }
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
+
 
 export default App;

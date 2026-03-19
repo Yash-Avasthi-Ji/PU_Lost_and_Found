@@ -3,3 +3,4 @@ node_modules
 dist
 .vscode
 tsc_output.txt
+supabase/.temp/

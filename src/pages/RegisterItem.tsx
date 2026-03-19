@@ -6,13 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ITEM_CATEGORIES, CAMPUS_LOCATIONS } from '@/lib/types';
 import { uploadItemImage } from '@/lib/uploadImage';
 import { toast } from 'sonner';
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, X, Box } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export default function RegisterItem() {
   const { user } = useAuth();
@@ -58,11 +58,7 @@ export default function RegisterItem() {
       });
       if (error) throw error;
 
-      // Trigger matching engine
-      try {
-        await supabase.functions.invoke('match-items', { body: {} });
-      } catch { /* matching is best-effort */ }
-
+      // Matching handled automatically by database triggers
       toast.success('Item registered successfully!');
       navigate('/found-items');
     } catch (err: any) {
@@ -76,93 +72,137 @@ export default function RegisterItem() {
 
   return (
     <DashboardLayout>
-      <div className="page-header">
-        <h1 className="page-title">Register Found Item</h1>
-        <p className="page-subtitle">Log an item deposited in the Lost & Found room</p>
-      </div>
-
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Item Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="title">Title *</Label>
-                <Input id="title" value={form.title} onChange={e => update('title', e.target.value)} placeholder="Blue Backpack" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="category">Category *</Label>
-                <Select value={form.category} onValueChange={v => update('category', v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {ITEM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+      <div className="flex flex-col gap-8 pb-12 w-full max-w-4xl mx-auto">
+        
+        {/* Header Section */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-700 p-8 sm:p-10 text-white shadow-xl"
+        >
+          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+          
+          <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+            <div className="h-16 w-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center shrink-0 border border-white/30 shadow-inner">
+               <Box className="h-8 w-8 text-white" />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Description *</Label>
-              <Textarea id="description" value={form.description} onChange={e => update('description', e.target.value)} placeholder="Describe the item in detail..." required />
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tight mb-2 drop-shadow-md">Register Found Item</h1>
+              <p className="text-emerald-100 text-lg font-medium max-w-xl">
+                Log a newly discovered item into the secure inventory. This will trigger auto-matching against student lost reports.
+              </p>
             </div>
+          </div>
+        </motion.div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="color">Color</Label>
-                <Input id="color" value={form.color} onChange={e => update('color', e.target.value)} placeholder="Blue" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="brand">Brand</Label>
-                <Input id="brand" value={form.brand} onChange={e => update('brand', e.target.value)} placeholder="Nike" />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="location">Location Found *</Label>
-                <Select value={form.location_found} onValueChange={v => update('location_found', v)}>
-                  <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
-                  <SelectContent>
-                    {CAMPUS_LOCATIONS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="date">Date Found *</Label>
-                <Input id="date" type="date" value={form.date_found} onChange={e => update('date_found', e.target.value)} required />
-              </div>
-            </div>
-
-            {/* Image Upload */}
-            <div className="space-y-2">
-              <Label>Photo (optional)</Label>
-              {imagePreview ? (
-                <div className="relative w-fit">
-                  <img src={imagePreview} alt="Preview" className="h-32 w-32 rounded-lg object-cover border border-border" />
-                  <button type="button" onClick={removeImage} className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground">
-                    <X className="h-3 w-3" />
-                  </button>
+        <motion.div
+           initial={{ opacity: 0, y: 20 }}
+           animate={{ opacity: 1, y: 0 }}
+           transition={{ delay: 0.1 }}
+           className="bg-background/80 backdrop-blur-xl border border-border/50 shadow-sm rounded-3xl overflow-hidden"
+        >
+           <form onSubmit={handleSubmit} className="p-6 sm:p-10 space-y-8">
+             <div className="space-y-6">
+                <div className="pb-4 border-b border-border/50">
+                  <h3 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Core Information</h3>
                 </div>
-              ) : (
-                <label className="flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border hover:border-primary/50 transition-colors">
-                  <ImagePlus className="h-6 w-6 text-muted-foreground" />
-                  <span className="mt-1 text-xs text-muted-foreground">Upload</span>
-                  <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-                </label>
-              )}
-            </div>
+                
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="title" className="font-semibold text-foreground/80">Title *</Label>
+                    <Input id="title" value={form.title} onChange={e => update('title', e.target.value)} placeholder="e.g. Silver Dell Laptop" required className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="category" className="font-semibold text-foreground/80">Category *</Label>
+                    <Select value={form.category} onValueChange={v => update('category', v)}>
+                      <SelectTrigger className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {ITEM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
 
-            <div className="flex gap-3 pt-4">
-              <Button type="submit" disabled={loading}>
-                {loading ? 'Registering...' : 'Register Item'}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+                <div className="space-y-2">
+                  <Label htmlFor="description" className="font-semibold text-foreground/80">Description *</Label>
+                  <Textarea id="description" value={form.description} onChange={e => update('description', e.target.value)} placeholder="Provide detailed identifiers such as wallpaper, unique stickers, internal contents..." required className="rounded-xl bg-muted/30 border-transparent focus:bg-background min-h-[120px] resize-none transition-all shadow-inner" />
+                </div>
+             </div>
+
+             <div className="space-y-6 pt-2">
+                <div className="pb-4 border-b border-border/50">
+                  <h3 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Attributes & Discovery</h3>
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="color" className="font-semibold text-foreground/80">Color</Label>
+                    <Input id="color" value={form.color} onChange={e => update('color', e.target.value)} placeholder="Silver" className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="brand" className="font-semibold text-foreground/80">Brand</Label>
+                    <Input id="brand" value={form.brand} onChange={e => update('brand', e.target.value)} placeholder="Dell" className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner" />
+                  </div>
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="location" className="font-semibold text-foreground/80">Location Found *</Label>
+                    <Select value={form.location_found} onValueChange={v => update('location_found', v)}>
+                      <SelectTrigger className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner"><SelectValue placeholder="Select location" /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {CAMPUS_LOCATIONS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="date" className="font-semibold text-foreground/80">Date Found *</Label>
+                    <Input id="date" type="date" value={form.date_found} onChange={e => update('date_found', e.target.value)} required className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner block" />
+                  </div>
+                </div>
+             </div>
+
+             <div className="space-y-6 pt-2">
+                <div className="pb-4 border-b border-border/50">
+                  <h3 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">Visual Evidence</h3>
+                </div>
+                
+                {/* Image Upload */}
+                <div className="space-y-3">
+                  <Label className="font-semibold text-foreground/80">Photo (optional)</Label>
+                  <p className="text-sm text-muted-foreground mb-4">A clear photo dramatically improves claim verification speed.</p>
+                  
+                  {imagePreview ? (
+                    <div className="relative group w-fit">
+                      <div className="h-48 w-48 rounded-2xl overflow-hidden border-4 border-emerald-500/20 shadow-md">
+                        <img src={imagePreview} alt="Preview" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                      </div>
+                      <button type="button" onClick={removeImage} className="absolute -right-3 -top-3 rounded-full bg-destructive p-2 text-destructive-foreground shadow-lg hover:bg-destructive/90 transition-all hover:scale-110">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex h-32 w-full max-w-md cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-900/10 hover:bg-emerald-100/50 dark:hover:bg-emerald-900/20 hover:border-emerald-500/60 transition-all text-emerald-700 dark:text-emerald-400">
+                      <ImagePlus className="h-8 w-8 mb-2 opacity-80" />
+                      <span className="font-semibold">Click to upload image</span>
+                      <span className="text-xs opacity-70 mt-1">PNG, JPG, up to 5MB</span>
+                      <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                    </label>
+                  )}
+                </div>
+             </div>
+
+             <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-border/50">
+               <Button type="submit" disabled={loading} size="lg" className="flex-1 rounded-xl h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition-all hover:shadow-emerald-600/30">
+                 {loading ? 'Registering Item...' : 'Register Found Item'}
+               </Button>
+               <Button type="button" variant="outline" size="lg" onClick={() => navigate(-1)} className="rounded-xl h-14 font-semibold text-base px-8 border-2">
+                 Cancel
+               </Button>
+             </div>
+           </form>
+        </motion.div>
+      </div>
     </DashboardLayout>
   );
 }
