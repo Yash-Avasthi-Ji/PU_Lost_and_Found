@@ -4,9 +4,13 @@ import { DashboardLayout } from '@/components/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { ClipboardCheck, Clock, CheckCircle, XCircle, MapPin, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { SignedImage } from '@/components/SignedImage';
+import { Label } from '@/components/ui/label';
+import { Eye, Search, Tag, Info } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const statusConfig: Record<string, { icon: any; className: string; bg: string }> = {
   PENDING: { icon: Clock, className: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800' },
@@ -18,19 +22,43 @@ export default function MyClaims() {
   const { user } = useAuth();
   const [claims, setClaims] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedClaim, setSelectedClaim] = useState<any | null>(null);
 
   useEffect(() => {
     if (!user) return;
+    
     const fetchClaims = async () => {
       const { data } = await supabase
         .from('claims')
-        .select('*, found_items(title, description, location_found)')
+        .select('*, found_items(title, description, location_found, image_url, category, color, brand, date_found)')
         .eq('student_id', user.id)
         .order('created_at', { ascending: false });
       setClaims(data || []);
       setLoading(false);
     };
+
     fetchClaims();
+
+    // Subscribe to status updates for the student's own claims
+    const channel = supabase
+      .channel(`user:claims:${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'claims',
+          filter: `student_id=eq.${user.id}`,
+        },
+        () => {
+          fetchClaims();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user]);
 
   return (
@@ -103,8 +131,14 @@ export default function MyClaims() {
                     }`} />
                     
                     <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6 ml-2">
-                       <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-inner ${config.bg}`}>
-                         <StatusIcon className={`h-7 w-7 ${config.className}`} />
+                       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border bg-muted shadow-inner relative group-hover:shadow-md transition-shadow">
+                         {claim.found_items?.image_url ? (
+                            <SignedImage storagePath={claim.found_items.image_url} alt="" className="h-full w-full object-cover" />
+                         ) : (
+                            <div className={`flex h-full w-full items-center justify-center ${config.bg}`}>
+                              <StatusIcon className={`h-7 w-7 ${config.className}`} />
+                            </div>
+                         )}
                        </div>
                        
                        <div className="flex-1 min-w-0">
@@ -126,6 +160,18 @@ export default function MyClaims() {
                            </span>
                          </div>
                        </div>
+
+                       <div className="flex items-center">
+                          <Button 
+                            variant="secondary" 
+                            size="sm" 
+                            className="rounded-xl font-bold gap-2 px-4 shadow-sm"
+                            onClick={() => setSelectedClaim(claim)}
+                          >
+                            <Eye className="h-4 w-4" />
+                            View Details
+                          </Button>
+                       </div>
                     </div>
                   </motion.div>
                 );
@@ -133,6 +179,75 @@ export default function MyClaims() {
             </AnimatePresence>
           </div>
         )}
+
+        {/* Claim Detail Dialog */}
+        <Dialog open={!!selectedClaim} onOpenChange={(o) => (!o && setSelectedClaim(null))}>
+          <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+            {selectedClaim && (
+              <div className="flex flex-col">
+                <div className="w-full h-64 bg-muted relative">
+                  {selectedClaim.found_items?.image_url ? (
+                    <SignedImage storagePath={selectedClaim.found_items.image_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
+                        <Tag className="h-16 w-16 text-muted-foreground/30" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+                  
+                  <div className="absolute bottom-6 left-6 right-6">
+                    <Badge className={`mb-2 border-0 backdrop-blur-md font-bold px-3 py-1 uppercase tracking-wider text-xs ${statusConfig[selectedClaim.status]?.bg} ${statusConfig[selectedClaim.status]?.className}`}>
+                       Claim Status: {selectedClaim.status}
+                    </Badge>
+                    <h2 className="text-3xl font-black text-white drop-shadow-md">{selectedClaim.found_items?.title}</h2>
+                  </div>
+                </div>
+                
+                <div className="p-8 flex flex-col gap-6 max-h-[60vh] overflow-y-auto">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4 bg-muted/40 p-5 rounded-2xl border border-border/50">
+                      <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2">
+                        <Info className="h-5 w-5" /> Item Details
+                      </h3>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Category</span><span className="font-medium">{selectedClaim.found_items?.category}</span></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Location Found</span><span className="font-medium flex items-center gap-1"><MapPin className="h-3.5 w-3.5"/>{selectedClaim.found_items?.location_found}</span></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Color</span><Badge variant="outline" className="mt-1 w-fit">{selectedClaim.found_items?.color || 'N/A'}</Badge></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Brand</span><Badge variant="outline" className="mt-1 w-fit">{selectedClaim.found_items?.brand || 'N/A'}</Badge></div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4 bg-muted/40 p-5 rounded-2xl border border-border/50">
+                      <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2">
+                        <Calendar className="h-5 w-5" /> Timeline
+                      </h3>
+                      <div className="grid gap-3 text-sm">
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Date Found</span><span className="font-medium">{format(new Date(selectedClaim.found_items?.date_found), 'MMM d, yyyy')}</span></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Claim Date</span><span className="font-medium text-base">{format(new Date(selectedClaim.created_at), 'MMMM do, yyyy')}</span></div>
+                        {selectedClaim.status === 'APPROVED' && (
+                          <div className="mt-2 p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 font-bold text-center animate-pulse">
+                            Ready for Pickup!
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className="text-sm font-bold uppercase text-muted-foreground tracking-widest">Found Description</Label>
+                    <div className="bg-muted/30 p-5 rounded-2xl border border-border/50 text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {selectedClaim.found_items?.description}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-4">
+                    <Button variant="ghost" onClick={() => setSelectedClaim(null)} className="rounded-xl font-bold px-8">Close Preview</Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Package, KeyRound, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,9 @@ import { toast } from 'sonner';
 type AuthMode = 'signin' | 'signup' | 'reset';
 
 export default function Auth() {
-  const [mode, setMode] = useState<AuthMode>('signin');
+  const [searchParams] = useSearchParams();
+  const initialMode = (searchParams.get('mode') as AuthMode) || 'signin';
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -23,6 +25,7 @@ export default function Auth() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return; // Prevent multiple rapid submissions via Enter key
     setLoading(true);
     try {
       if (mode === 'signup') {
@@ -117,6 +120,7 @@ export default function Auth() {
                     onChange={e => setFullName(e.target.value)}
                     placeholder="John Doe"
                     required
+                    disabled={loading}
                     className="h-12 rounded-xl bg-muted/50 border-transparent focus:bg-background transition-colors"
                   />
                 </div>
@@ -131,6 +135,7 @@ export default function Auth() {
                   onChange={e => setEmail(e.target.value)}
                   placeholder="you@poornima.edu.in"
                   required
+                  disabled={loading}
                   className="h-12 rounded-xl bg-muted/50 border-transparent focus:bg-background transition-colors"
                 />
               </div>
@@ -157,6 +162,7 @@ export default function Auth() {
                     placeholder="••••••••"
                     required
                     minLength={6}
+                    disabled={loading}
                     className="h-12 rounded-xl bg-muted/50 border-transparent focus:bg-background transition-colors"
                   />
                 </div>
@@ -177,6 +183,7 @@ export default function Auth() {
               {mode === 'reset' ? (
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={() => setMode('signin')}
                   className="text-sm font-semibold flex items-center justify-center gap-2 w-full text-muted-foreground hover:text-foreground transition-colors"
                 >
@@ -185,6 +192,7 @@ export default function Auth() {
               ) : (
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
                   className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
                 >

@@ -30,6 +30,29 @@ export default function MyMatches() {
 
   useEffect(() => { fetchMatches(); }, [user]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel('public:matches')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'matches',
+        },
+        () => {
+          fetchMatches();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
   const requestPickup = async (match: any) => {
     if (!user) return;
     setClaimingId(match.id);

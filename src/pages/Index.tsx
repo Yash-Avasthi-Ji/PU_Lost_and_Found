@@ -110,7 +110,7 @@ export default function Index() {
             <Link to="/auth">
               <Button variant="ghost" className="hidden sm:inline-flex text-sm font-semibold">Sign In</Button>
             </Link>
-            <Link to="/auth">
+            <Link to="/auth?mode=signup">
               <Button className="rounded-full pl-5 pr-4 text-sm font-bold shadow-lg shadow-primary/20 gap-1.5">
                 Get Started <ArrowRight className="h-3.5 w-3.5" />
               </Button>
@@ -292,7 +292,7 @@ export default function Index() {
               Join thousands of students and staff who've already recovered their belongings.
             </motion.p>
             <motion.div variants={fadeUp} custom={2} className="relative z-10 mt-8">
-              <Link to="/auth">
+              <Link to="/auth?mode=signup">
                 <Button size="lg" variant="secondary"
                   className="rounded-full px-10 h-14 text-[15px] font-bold gap-2 shadow-xl transition-transform hover:scale-[1.03] active:scale-95">
                   Get Started Now <ChevronRight className="h-5 w-5" />

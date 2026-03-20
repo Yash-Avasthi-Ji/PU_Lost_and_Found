@@ -27,6 +27,7 @@ export default function MyReports() {
   const [fetching, setFetching] = useState(true);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [form, setForm] = useState({
     title: '', description: '', category: '', color: '', brand: '',
     last_seen_location: '', date_lost: new Date().toISOString().split('T')[0],
@@ -280,13 +281,21 @@ export default function MyReports() {
                         </div>
                      )}
                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 opacity-60" />
-                     
-                     {/* Floating status badge */}
-                     <div className="absolute top-3 left-3">
-                        <Badge className="bg-white/90 text-slate-800 hover:bg-white border-0 shadow-sm backdrop-blur-md font-bold px-3">
-                           {r.status || 'SEARCHING'}
-                        </Badge>
-                     </div>
+                                          <div className="absolute top-3 right-3 flex gap-2">
+                        <Button 
+                          size="icon" 
+                          variant="secondary" 
+                          className="h-8 w-8 rounded-full bg-white/90 text-slate-800 hover:bg-white border-0 shadow-sm backdrop-blur-md"
+                          onClick={() => setSelectedReport(r)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="absolute top-3 left-3">
+                         <Badge className="bg-white/90 text-slate-800 hover:bg-white border-0 shadow-sm backdrop-blur-md font-bold px-3">
+                            {r.status || 'SEARCHING'}
+                         </Badge>
+                      </div>
                   </div>
                   
                   <div className="flex flex-1 flex-col p-5">
@@ -321,6 +330,70 @@ export default function MyReports() {
             </AnimatePresence>
           </div>
         )}
+
+        {/* Report Detail Dialog */}
+        <Dialog open={!!selectedReport} onOpenChange={(o) => (!o && setSelectedReport(null))}>
+          <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+            {selectedReport && (
+              <div className="flex flex-col">
+                <div className="w-full h-64 bg-muted relative">
+                  {selectedReport.image_url ? (
+                    <SignedImage storagePath={selectedReport.image_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
+                        <Tag className="h-16 w-16 text-muted-foreground/30" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+                  
+                  <div className="absolute bottom-6 left-6 right-6">
+                    <Badge className="mb-2 bg-white/20 text-white border-white/30 backdrop-blur-md font-bold px-3 py-1 uppercase tracking-wider text-xs">
+                       Report Status: {selectedReport.status || 'SEARCHING'}
+                    </Badge>
+                    <h2 className="text-3xl font-black text-white drop-shadow-md">{selectedReport.title}</h2>
+                  </div>
+                </div>
+                
+                <div className="p-8 flex flex-col gap-6 max-h-[60vh] overflow-y-auto">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4 bg-muted/40 p-5 rounded-2xl border border-border/50">
+                      <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2">
+                        <Search className="h-5 w-5" /> Report Metadata
+                      </h3>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Category</span><span className="font-medium">{selectedReport.category}</span></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Last Seen</span><span className="font-medium flex items-center gap-1"><MapPin className="h-3.5 w-3.5"/>{selectedReport.last_seen_location}</span></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Color</span><Badge variant="outline" className="mt-1 w-fit">{selectedReport.color || 'N/A'}</Badge></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Brand</span><Badge variant="outline" className="mt-1 w-fit">{selectedReport.brand || 'N/A'}</Badge></div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4 bg-muted/40 p-5 rounded-2xl border border-border/50">
+                      <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2">
+                        <Calendar className="h-5 w-5" /> Timeline
+                      </h3>
+                      <div className="grid gap-3 text-sm">
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Date Lost</span><span className="font-medium text-base">{format(new Date(selectedReport.date_lost), 'MMMM do, yyyy')}</span></div>
+                        <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Report Created</span><span className="font-medium">{format(new Date(selectedReport.created_at), 'MMM d, yyyy h:mm a')}</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className="text-sm font-bold uppercase text-muted-foreground tracking-widest">Full Description</Label>
+                    <div className="bg-muted/30 p-5 rounded-2xl border border-border/50 text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {selectedReport.description}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-4">
+                    <Button variant="ghost" onClick={() => setSelectedReport(null)} className="rounded-xl font-bold px-8">Close Details</Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

@@ -22,7 +22,19 @@ export function AdminDashboard() {
         expired: expiredRes.count || 0,
       });
     };
+
     fetchStats();
+
+    // Global real-time listener for admin stats synchronization
+    const channel = supabase
+      .channel('admin:dashboard:stats')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'found_items' }, fetchStats)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'claims' }, fetchStats)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   return (

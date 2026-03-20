@@ -9,6 +9,19 @@ import { Users, Mail, Calendar, Settings2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogFooter,
+  DialogDescription,
+  DialogTrigger
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Edit2, Trash2, UserPlus, Info } from 'lucide-react';
 
 type UserWithRole = {
   id: string;
@@ -30,6 +43,10 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingRole, setUpdatingRole] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
+  const [deletingUser, setDeletingUser] = useState<UserWithRole | null>(null);
+  const [isAddingUser, setIsAddingUser] = useState(false);
+  const [newUser, setNewUser] = useState({ full_name: '', email: '', password: '', role: 'student' });
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -56,6 +73,39 @@ export default function AdminUsers() {
 
   useEffect(() => { fetchUsers(); }, []);
 
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      // 1. Create Auth user via signUp
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: newUser.email,
+        password: newUser.password,
+        options: {
+          data: {
+            full_name: newUser.full_name,
+          }
+        }
+      });
+      
+      if (signUpError) throw signUpError;
+      if (!data.user) throw new Error('No user data returned');
+
+      // 2. Assign role
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .insert({ user_id: data.user.id, role: newUser.role as any });
+      
+      if (roleError) throw roleError;
+
+      toast.success('User account created successfully');
+      setIsAddingUser(false);
+      setNewUser({ full_name: '', email: '', password: '', role: 'student' });
+      await fetchUsers();
+    } catch (err: any) {
+      toast.error(`Creation failed: ${err.message}`);
+    }
+  };
+
   const handleRoleChange = async (user: UserWithRole, newRole: string) => {
     setUpdatingRole(user.user_id);
     try {
@@ -77,6 +127,43 @@ export default function AdminUsers() {
       toast.error(`Failed to update role: ${err.message}`);
     } finally {
       setUpdatingRole(null);
+    }
+  };
+
+  const handleDeleteUser = async (user: UserWithRole) => {
+    try {
+      // 1. Delete roles first
+      await supabase.from('user_roles').delete().eq('user_id', user.user_id);
+      // 2. Delete profile
+      const { error } = await supabase.from('profiles').delete().eq('user_id', user.user_id);
+      if (error) throw error;
+
+      toast.success(`User ${user.full_name || user.email} removed from directory`);
+      setDeletingUser(null);
+      await fetchUsers();
+    } catch (err: any) {
+      toast.error(`Deletion failed: ${err.message}`);
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: editingUser.full_name,
+          email: editingUser.email
+        })
+        .eq('user_id', editingUser.user_id);
+      
+      if (error) throw error;
+      toast.success('Profile updated successfully');
+      setEditingUser(null);
+      await fetchUsers();
+    } catch (err: any) {
+      toast.error(`Update failed: ${err.message}`);
     }
   };
 
@@ -107,9 +194,55 @@ export default function AdminUsers() {
                 </p>
               </div>
             </div>
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 text-center min-w-[140px] shadow-lg">
-              <p className="text-rose-200 text-xs font-bold uppercase tracking-wider mb-1">Total Users</p>
-              <p className="text-4xl font-black">{users.length}</p>
+            
+            <div className="flex items-center gap-4">
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 text-center min-w-[120px] shadow-lg">
+                <p className="text-rose-200 text-xs font-bold uppercase tracking-wider mb-1">Total Users</p>
+                <p className="text-4xl font-black">{users.length}</p>
+              </div>
+              
+              <Dialog open={isAddingUser} onOpenChange={setIsAddingUser}>
+                <DialogTrigger asChild>
+                  <Button variant="secondary" className="h-16 px-6 rounded-2xl gap-2 font-bold shadow-xl transition-all hover:scale-105 active:scale-95 bg-white text-rose-900 hover:bg-white/90">
+                    <UserPlus className="h-5 w-5" />
+                    Add User
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px] rounded-3xl border-border/50 shadow-2xl backdrop-blur-xl">
+                  <DialogHeader>
+                    <DialogTitle className="text-2xl font-black">Register New User</DialogTitle>
+                    <DialogDescription>Create a new account manually. They will receive a verification email.</DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleCreateUser} className="grid gap-6 py-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="name" className="font-bold text-xs uppercase tracking-widest ml-1">Full Name</Label>
+                      <Input id="name" value={newUser.full_name} onChange={(e) => setNewUser({...newUser, full_name: e.target.value})} className="rounded-xl" placeholder="e.g. Rahul Sharma" required />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="email" className="font-bold text-xs uppercase tracking-widest ml-1">Email Address</Label>
+                      <Input id="email" type="email" value={newUser.email} onChange={(e) => setNewUser({...newUser, email: e.target.value})} className="rounded-xl" placeholder="rahul@poornima.edu.in" required />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="pass" className="font-bold text-xs uppercase tracking-widest ml-1">Temporary Password</Label>
+                      <Input id="pass" type="password" value={newUser.password} onChange={(e) => setNewUser({...newUser, password: e.target.value})} className="rounded-xl" required />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="role" className="font-bold text-xs uppercase tracking-widest ml-1">Initial Access Level</Label>
+                      <Select value={newUser.role} onValueChange={(val) => setNewUser({...newUser, role: val})}>
+                        <SelectTrigger className="rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="student">Student Access</SelectItem>
+                          <SelectItem value="staff">Staff Access</SelectItem>
+                          <SelectItem value="admin">Administrator</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button type="submit" className="w-full h-12 rounded-xl mt-2 font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-lg">Create Account</Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </motion.div>
@@ -177,20 +310,39 @@ export default function AdminUsers() {
                           </Badge>
                         </td>
                         <td className="px-6 py-5">
-                          <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                          <p className="text-sm font-medium text-muted-foreground flex items-center gap-2 text-nowrap">
                              <Calendar className="h-4 w-4 opacity-50" />
                              {new Date(u.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                           </p>
                         </td>
                         <td className="px-6 py-5 text-right">
-                          <div className="flex justify-end gap-2 items-center">
-                            <Settings2 className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors duration-500" />
+                          <div className="flex justify-end gap-3 items-center">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                              onClick={() => setEditingUser(u)}
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </Button>
+                            
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                              onClick={() => setDeletingUser(u)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+
+                            <div className="w-px h-6 bg-border/50 mx-1" />
+
                             <Select
                               value={u.role || 'student'}
                               onValueChange={(val) => handleRoleChange(u, val)}
                               disabled={updatingRole === u.user_id}
                             >
-                              <SelectTrigger className="w-[140px] h-9 rounded-xl border-border/50 bg-background/50 hover:bg-background transition-all shadow-sm">
+                              <SelectTrigger className="w-[130px] h-9 rounded-xl border-border/50 bg-background/50 hover:bg-background transition-all shadow-sm font-medium text-xs">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent className="rounded-xl border-border/50 shadow-2xl backdrop-blur-xl">
@@ -210,6 +362,64 @@ export default function AdminUsers() {
           </Card>
         </motion.div>
       )}
+
+      {/* Edit User Dialog */}
+      <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
+        <DialogContent className="sm:max-w-[425px] rounded-3xl border-border/50 shadow-2xl backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black">Edit User Profile</DialogTitle>
+            <DialogDescription>Modify the display name and email for this campus account.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateProfile} className="grid gap-6 py-4">
+            <div className="grid gap-2">
+              <Label className="font-bold text-xs uppercase tracking-widest ml-1">Full Name</Label>
+              <Input 
+                value={editingUser?.full_name || ''} 
+                onChange={(e) => setEditingUser(editingUser ? {...editingUser, full_name: e.target.value} : null)} 
+                className="rounded-xl"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label className="font-bold text-xs uppercase tracking-widest ml-1">Email</Label>
+              <Input 
+                value={editingUser?.email || ''} 
+                onChange={(e) => setEditingUser(editingUser ? {...editingUser, email: e.target.value} : null)} 
+                className="rounded-xl"
+              />
+            </div>
+            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-4 rounded-2xl flex gap-3 text-amber-800 dark:text-amber-300 text-sm">
+              <Info className="h-5 w-5 shrink-0" />
+              <p>Email changes here only affect the profile. The sign-in email remains tied to the Auth account.</p>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingUser(null)} className="rounded-xl">Cancel</Button>
+              <Button type="submit" className="rounded-xl bg-primary text-primary-foreground font-bold px-8">Save Changes</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete User Dialog */}
+      <Dialog open={!!deletingUser} onOpenChange={(open) => !open && setDeletingUser(null)}>
+        <DialogContent className="sm:max-w-[425px] rounded-3xl border-rose-500/20 shadow-2xl backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black text-rose-600">Delete User Account?</DialogTitle>
+            <DialogDescription>
+              This will permanently remove <strong>{deletingUser?.full_name || deletingUser?.email}</strong> from the system. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+             <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900 p-4 rounded-2xl text-rose-700 dark:text-rose-300 text-sm">
+               <p className="font-bold mb-1">Warning:</p>
+               <p>This deletes their profile and roles. Their lost reports and claim history will become orphaned or disconnected.</p>
+             </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDeletingUser(null)} className="rounded-xl font-bold">Cancel</Button>
+            <Button onClick={() => deletingUser && handleDeleteUser(deletingUser)} className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-lg shadow-rose-500/20">Delete Permanently</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       </div>
     </DashboardLayout>
   );

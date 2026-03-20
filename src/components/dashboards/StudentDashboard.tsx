@@ -28,7 +28,20 @@ export function StudentDashboard() {
       });
       setLoading(false);
     };
+
     fetchStats();
+
+    // Combined real-time subscription for dashboard stats
+    const channel = supabase
+      .channel(`student:stats:${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lost_reports', filter: `student_id=eq.${user.id}` }, fetchStats)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'claims', filter: `student_id=eq.${user.id}` }, fetchStats)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, fetchStats)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user]);
 
   return (

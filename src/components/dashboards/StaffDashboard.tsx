@@ -27,7 +27,19 @@ export function StaffDashboard() {
       });
       setLoading(false);
     };
+
     fetchStats();
+
+    // Real-time subscription for staff dashboard stats
+    const channel = supabase
+      .channel('staff:dashboard:stats')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'found_items' }, fetchStats)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'claims' }, fetchStats)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   return (

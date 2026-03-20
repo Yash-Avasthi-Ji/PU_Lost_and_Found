@@ -33,23 +33,43 @@ export default function FoundItems() {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [claiming, setClaiming] = useState(false);
 
+  const fetchItems = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    let query = supabase.from('found_items').select('*').order('created_at', { ascending: false });
+    if (category !== 'all') query = query.eq('category', category);
+    if (search) {
+      const sanitized = search.replace(/[%_,()."]/g, '');
+      if (sanitized) query = query.or(`title.ilike.%${sanitized}%,description.ilike.%${sanitized}%`);
+    }
+    const { data } = await query;
+    setItems(data || []);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    const fetchItems = async () => {
-      setLoading(true);
-      let query = supabase.from('found_items').select('*').order('created_at', { ascending: false });
-      if (category !== 'all') query = query.eq('category', category);
-      if (search) {
-        const sanitized = search.replace(/[%_,()."]/g, '');
-        if (sanitized) query = query.or(`title.ilike.%${sanitized}%,description.ilike.%${sanitized}%`);
-      }
-      const { data } = await query;
-      setItems(data || []);
-      setLoading(false);
-    };
+    // Debounce the search/filter fetch
+    const timeoutId = setTimeout(() => fetchItems(true), 300);
     
-    // Debounce the search
-    const timeoutId = setTimeout(fetchItems, 300);
-    return () => clearTimeout(timeoutId);
+    // Subscribe to real-time changes
+    const channel = supabase
+      .channel('marketplace:realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'found_items',
+        },
+        () => {
+          fetchItems(false); // Refresh list without full page loading state
+        }
+      )
+      .subscribe();
+
+    return () => {
+      clearTimeout(timeoutId);
+      supabase.removeChannel(channel);
+    };
   }, [search, category]);
 
   const handleClaim = async (item: any) => {

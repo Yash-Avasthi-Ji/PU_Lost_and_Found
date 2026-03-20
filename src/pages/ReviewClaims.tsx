@@ -10,10 +10,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { SignedImage } from '@/components/SignedImage';
 import { useAuth } from '@/hooks/useAuth';
-import { CheckCircle, XCircle, Clock, Eye, ShieldCheck, MapPin, Calendar, Tag } from 'lucide-react';
-import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Search, Info, UserCheck, AlertTriangle } from 'lucide-react';
 
 export default function ReviewClaims() {
   const { user } = useAuth();
@@ -28,7 +27,7 @@ export default function ReviewClaims() {
   const fetchClaims = async () => {
     const { data } = await supabase
       .from('claims')
-      .select('*, found_items(title, description, location_found, image_url, category, color, brand, date_found)')
+      .select('*, found_items(*), lost_reports(*)')
       .order('created_at', { ascending: false });
     
     // Fetch profiles for each unique student_id
@@ -46,7 +45,34 @@ export default function ReviewClaims() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchClaims(); }, []);
+  useEffect(() => {
+    fetchClaims();
+
+    // Subscribe to all claim changes for real-time administrative oversight
+    const channel = supabase
+      .channel('admin:claims')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'claims',
+        },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            toast.info('New item claim received', {
+              description: 'A student has submitted a new claim for review.',
+            });
+          }
+          fetchClaims();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleApprove = (claim: any) => {
     setReturnForm({
@@ -89,14 +115,6 @@ export default function ReviewClaims() {
     } catch (err: any) {
       console.error('Return Error:', err);
       toast.error(err.message || 'Failed to finalize return');
-    }
-  };
-
-      toast.success('Item return recorded successfully!');
-      setReturnDialog(null);
-      fetchClaims();
-    } catch (err: any) {
-      toast.error(err.message);
     }
   };
 
@@ -255,39 +273,122 @@ export default function ReviewClaims() {
                   </div>
                 </div>
                 
-                <div className="p-6 md:p-8 flex flex-col gap-6 max-h-[60vh] overflow-y-auto">
+                <div className="p-6 md:p-8 flex flex-col gap-8 max-h-[70vh] overflow-y-auto">
                   
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <div className="space-y-4 bg-muted/40 p-5 rounded-2xl border border-border/50">
-                        <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2"><ShieldCheck className="h-5 w-5" />Claimant Identity</h3>
-                        <div className="grid gap-3 text-sm">
-                          <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Name</span><span className="font-medium text-base">{(detailDialog as any).profiles?.full_name}</span></div>
-                          <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Email</span><span className="font-medium">{(detailDialog as any).profiles?.email}</span></div>
-                        </div>
-                     </div>
-                     
-                     <div className="space-y-4 bg-muted/40 p-5 rounded-2xl border border-border/50">
-                        <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2"><Tag className="h-5 w-5" />Item Details</h3>
-                        <div className="grid grid-cols-2 gap-3 text-sm">
-                          <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Category</span><span className="font-medium">{detailDialog.found_items?.category}</span></div>
-                          <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Location</span><span className="font-medium flex items-center gap-1"><MapPin className="h-3.5 w-3.5"/>{detailDialog.found_items?.location_found}</span></div>
-                          <div className="flex flex-col items-start"><span className="text-muted-foreground text-xs uppercase font-semibold">Color</span><Badge variant="outline" className="mt-1">{detailDialog.found_items?.color || 'N/A'}</Badge></div>
-                          <div className="flex flex-col items-start"><span className="text-muted-foreground text-xs uppercase font-semibold">Brand</span><Badge variant="outline" className="mt-1">{detailDialog.found_items?.brand || 'N/A'}</Badge></div>
-                        </div>
-                     </div>
+                  {/* Student Identity Section */}
+                  <div className="bg-muted/40 p-5 rounded-2xl border border-border/50">
+                    <h3 className="font-bold flex items-center gap-2 text-primary border-b border-border/50 pb-2 mb-4">
+                      <ShieldCheck className="h-5 w-5" /> Claimant Identity
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                      <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Full Name</span><span className="font-bold text-base">{(detailDialog as any).profiles?.full_name}</span></div>
+                      <div className="flex flex-col"><span className="text-muted-foreground text-xs uppercase font-semibold">Email Address</span><span className="font-medium">{(detailDialog as any).profiles?.email}</span></div>
+                    </div>
                   </div>
 
+                  {/* Comparison Section */}
                   <div className="space-y-4">
-                     <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20">
-                        <span className="text-primary font-bold text-sm uppercase flex items-center gap-2 mb-2"><CheckCircle className="h-4 w-4" />Provided Claim Proof</span>
-                        <p className="text-sm font-medium leading-relaxed bg-background/50 p-4 rounded-xl border border-primary/10">{detailDialog.proof || 'No specific proof provided. Matching was purely algorithm-based or visual.'}</p>
-                     </div>
-                     <div className="bg-muted p-5 rounded-2xl border border-border/50">
-                        <span className="text-muted-foreground font-bold text-sm uppercase mb-2 block">Original Staff Description</span>
-                        <p className="text-sm text-foreground/80 leading-relaxed">{detailDialog.found_items?.description}</p>
+                    <div className="flex items-center justify-between">
+                       <h3 className="font-black text-xl uppercase tracking-tighter flex items-center gap-2">
+                         <Search className="h-6 w-6 text-primary" /> Verification Comparison
+                       </h3>
+                       {detailDialog.lost_reports && (
+                         <Badge className="bg-primary/10 text-primary border-primary/20 animate-pulse font-bold">
+                           Associated Report Found
+                         </Badge>
+                       )}
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* Found Item Details */}
+                      <div className="flex flex-col gap-4 p-5 rounded-2xl bg-amber-500/5 border border-amber-500/20 shadow-sm relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-2 opacity-10"><Info className="h-12 w-12" /></div>
+                        <h4 className="font-black text-amber-600 border-b border-amber-500/20 pb-2 flex items-center gap-2">
+                           <Tag className="h-4 w-4" /> FOUND ITEM
+                        </h4>
+                        
+                        <div className="space-y-3">
+                           <div className="aspect-video rounded-xl overflow-hidden border bg-muted">
+                              {detailDialog.found_items?.image_url ? (
+                                <SignedImage storagePath={detailDialog.found_items.image_url} alt="" className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center"><Tag className="text-muted-foreground/30 h-8 w-8" /></div>
+                              )}
+                           </div>
+                           <div className="grid grid-cols-2 gap-3 text-xs">
+                              <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Title</span><span className="font-medium truncate">{detailDialog.found_items?.title}</span></div>
+                              <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Category</span><span className="font-medium">{detailDialog.found_items?.category}</span></div>
+                              <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Location</span><span className="font-medium">{detailDialog.found_items?.location_found}</span></div>
+                              <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Color/Brand</span><span className="font-medium">{detailDialog.found_items?.color || 'N/A'} / {detailDialog.found_items?.brand || 'N/A'}</span></div>
+                           </div>
+                           <div className="p-3 bg-white/50 rounded-lg text-xs leading-relaxed border italic">
+                              "{detailDialog.found_items?.description}"
+                           </div>
+                        </div>
+                      </div>
+
+                      {/* Lost Report Details (If any) */}
+                      <div className={`flex flex-col gap-4 p-5 rounded-2xl border shadow-sm relative overflow-hidden ${
+                        detailDialog.lost_reports ? 'bg-violet-500/5 border-violet-500/20' : 'bg-muted/20 border-border border-dashed'
+                      }`}>
+                        <div className="absolute top-0 right-0 p-2 opacity-10"><AlertTriangle className="h-12 w-12" /></div>
+                        <h4 className={`font-black border-b pb-2 flex items-center gap-2 ${
+                          detailDialog.lost_reports ? 'text-violet-600 border-violet-500/20' : 'text-muted-foreground border-border'
+                        }`}>
+                           <Search className="h-4 w-4" /> STUDENT'S LOST REPORT
+                        </h4>
+
+                        {detailDialog.lost_reports ? (
+                          <div className="space-y-3">
+                            <div className="aspect-video rounded-xl overflow-hidden border bg-muted">
+                                {detailDialog.lost_reports.image_url ? (
+                                  <SignedImage storagePath={detailDialog.lost_reports.image_url} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center"><Search className="text-muted-foreground/30 h-8 w-8" /></div>
+                                )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                                <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Title</span><span className="font-medium truncate">{detailDialog.lost_reports.title}</span></div>
+                                <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Category</span><span className="font-medium">{detailDialog.lost_reports.category}</span></div>
+                                <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Last Seen</span><span className="font-medium">{detailDialog.lost_reports.last_seen_location}</span></div>
+                                <div className="flex flex-col"><span className="text-muted-foreground uppercase font-bold">Color/Brand</span><span className="font-medium">{detailDialog.lost_reports.color || 'N/A'} / {detailDialog.lost_reports.brand || 'N/A'}</span></div>
+                            </div>
+                            <div className="p-3 bg-white/50 rounded-lg text-xs leading-relaxed border italic">
+                                "{detailDialog.lost_reports.description}"
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex-1 flex flex-col items-center justify-center text-center opacity-60 py-10">
+                            <AlertTriangle className="h-8 w-8 mb-2 text-muted-foreground/50" />
+                            <p className="text-sm font-bold">No linked report</p>
+                            <p className="text-[10px] max-w-[150px]">Student claimed this item directly from the marketplace.</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Proof Section */}
+                  <div className="bg-primary p-5 rounded-2xl border shadow-lg shadow-primary/20 relative overflow-hidden group">
+                     <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
+                     <span className="text-white font-black text-sm uppercase flex items-center gap-2 mb-3 tracking-widest">
+                       <UserCheck className="h-4 w-4" /> CLAIMANT'S STATEMENT / PROOF
+                     </span>
+                     <div className="bg-white/95 p-5 rounded-xl border-l-4 border-amber-500 shadow-inner">
+                        <p className="text-sm font-bold text-slate-800 leading-relaxed italic">
+                          "{detailDialog.proof || 'No specific statement provided. Verifier should ask for more details if necessary.'}"
+                        </p>
                      </div>
                   </div>
                   
+                  <div className="flex justify-end gap-3 pt-4 border-t">
+                    <Button variant="ghost" onClick={() => setDetailDialog(null)} className="rounded-xl font-bold px-8">Close Comparison</Button>
+                    {detailDialog.status === 'PENDING' && (
+                      <Button onClick={() => { setDetailDialog(null); handleApprove(detailDialog); }} className="rounded-xl font-bold px-8 bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-600/20">
+                        Proceed to Return
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
