@@ -138,7 +138,7 @@ export default function Landing() {
 
             <motion.p variants={fadeUp} custom={2}
               className="mt-6 text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              Punjab University's official Lost &amp; Found portal. Report missing items, browse
+              Poornima University's official Lost &amp; Found portal. Report missing items, browse
               recovered belongings, and let our AI matching engine reunite you with what's yours.
             </motion.p>
 
@@ -345,7 +345,7 @@ export default function Landing() {
 
           <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} Punjab University Lost &amp; Found Portal. All rights reserved.
+              © {new Date().getFullYear()} Poornima University Lost &amp; Found Portal. All rights reserved.
             </p>
             <div className="flex items-center gap-6 text-xs text-muted-foreground">
               <a href="#" className="hover:text-foreground transition-colors">Privacy</a>
