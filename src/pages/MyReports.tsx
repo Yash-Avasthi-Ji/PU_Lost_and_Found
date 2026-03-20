@@ -27,9 +27,11 @@ export default function MyReports() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [form, setForm] = useState({
-    title: '', description: '', category: 'Other', color: '', brand: '',
+    title: '', description: '', category: '', color: '', brand: '',
     last_seen_location: '', date_lost: new Date().toISOString().split('T')[0],
   });
+  const [customCategory, setCustomCategory] = useState('');
+  const [customLocation, setCustomLocation] = useState('');
 
   const fetchReports = async () => {
     if (!user) return;
@@ -66,11 +68,28 @@ export default function MyReports() {
         image_url = await uploadItemImage(imageFile, user.id);
       }
 
-      const { error } = await supabase.from('lost_reports').insert({ ...form, image_url, student_id: user.id });
+      const finalCategory = form.category === 'Other' ? customCategory : form.category;
+      const finalLocation = form.last_seen_location === 'Other' ? customLocation : form.last_seen_location;
+
+      if (!finalCategory || !finalLocation) {
+        toast.error('Please specify the category and location.');
+        setLoading(false);
+        return;
+      }
+
+      const { error } = await supabase.from('lost_reports').insert({ 
+        ...form, 
+        category: finalCategory,
+        last_seen_location: finalLocation,
+        image_url, 
+        student_id: user.id 
+      });
       if (error) throw error;
       toast.success('Report submitted successfully!');
       setOpen(false);
-      setForm({ title: '', description: '', category: 'Other', color: '', brand: '', last_seen_location: '', date_lost: new Date().toISOString().split('T')[0] });
+      setForm({ title: '', description: '', category: '', color: '', brand: '', last_seen_location: '', date_lost: new Date().toISOString().split('T')[0] });
+      setCustomCategory('');
+      setCustomLocation('');
       setImageFile(null);
       setImagePreview(null);
       fetchReports();
@@ -129,9 +148,19 @@ export default function MyReports() {
                     <div className="space-y-2">
                       <Label className="font-semibold text-foreground/80">Category</Label>
                       <Select value={form.category} onValueChange={v => update('category', v)}>
-                        <SelectTrigger className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11"><SelectValue placeholder="Select category" /></SelectTrigger>
                         <SelectContent className="rounded-xl">{ITEM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                       </Select>
+                      {form.category === 'Other' && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-2">
+                          <Input 
+                            placeholder="Specify custom category" 
+                            value={customCategory} 
+                            onChange={e => setCustomCategory(e.target.value)}
+                            className="rounded-xl h-10 border-primary/30"
+                          />
+                        </motion.div>
+                      )}
                     </div>
                   </div>
                   
@@ -162,6 +191,16 @@ export default function MyReports() {
                           <SelectTrigger className="rounded-xl bg-muted/50 border-transparent focus:bg-background h-11"><SelectValue placeholder="Select location" /></SelectTrigger>
                           <SelectContent className="rounded-xl">{CAMPUS_LOCATIONS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
                         </Select>
+                        {form.last_seen_location === 'Other' && (
+                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-2">
+                            <Input 
+                              placeholder="Specify custom location" 
+                              value={customLocation} 
+                              onChange={e => setCustomLocation(e.target.value)}
+                              className="rounded-xl h-10 border-primary/30"
+                            />
+                          </motion.div>
+                        )}
                     </div>
                     <div className="space-y-3">
                       <Label className="font-semibold text-foreground/80">Reference Photo</Label>

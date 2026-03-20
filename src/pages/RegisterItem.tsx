@@ -21,9 +21,11 @@ export default function RegisterItem() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [form, setForm] = useState({
-    title: '', description: '', category: 'Other', color: '', brand: '',
+    title: '', description: '', category: '', color: '', brand: '',
     location_found: '', date_found: new Date().toISOString().split('T')[0],
   });
+  const [customCategory, setCustomCategory] = useState('');
+  const [customLocation, setCustomLocation] = useState('');
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -50,8 +52,19 @@ export default function RegisterItem() {
         image_url = await uploadItemImage(imageFile, user.id);
       }
 
+      const finalCategory = form.category === 'Other' ? customCategory : form.category;
+      const finalLocation = form.location_found === 'Other' ? customLocation : form.location_found;
+
+      if (!finalCategory || !finalLocation) {
+        toast.error('Please specify the category and location.');
+        setLoading(false);
+        return;
+      }
+
       const { error } = await supabase.from('found_items').insert({
         ...form,
+        category: finalCategory,
+        location_found: finalLocation,
         image_url,
         deposited_by: user.id,
         status: 'STORED' as any,
@@ -115,11 +128,21 @@ export default function RegisterItem() {
                   <div className="space-y-2">
                     <Label htmlFor="category" className="font-semibold text-foreground/80">Category *</Label>
                     <Select value={form.category} onValueChange={v => update('category', v)}>
-                      <SelectTrigger className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="rounded-xl bg-muted/30 border-transparent focus:bg-background h-12 transition-all shadow-inner"><SelectValue placeholder="Select category" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                         {ITEM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    {form.category === 'Other' && (
+                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-2">
+                        <Input 
+                          placeholder="Specify custom category" 
+                          value={customCategory} 
+                          onChange={e => setCustomCategory(e.target.value)}
+                          className="rounded-xl h-11 border-emerald-500/30 focus:border-emerald-500"
+                        />
+                      </motion.div>
+                    )}
                   </div>
                 </div>
 
@@ -154,6 +177,16 @@ export default function RegisterItem() {
                         {CAMPUS_LOCATIONS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    {form.location_found === 'Other' && (
+                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-2">
+                        <Input 
+                          placeholder="Specify custom location" 
+                          value={customLocation} 
+                          onChange={e => setCustomLocation(e.target.value)}
+                          className="rounded-xl h-11 border-emerald-500/30 focus:border-emerald-500"
+                        />
+                      </motion.div>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="date" className="font-semibold text-foreground/80">Date Found *</Label>
