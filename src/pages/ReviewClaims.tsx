@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
 import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +14,19 @@ import { SignedImage } from '@/components/SignedImage';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Info, UserCheck, AlertTriangle } from 'lucide-react';
+import { 
+  Search, 
+  Info, 
+  UserCheck, 
+  AlertTriangle, 
+  ShieldCheck, 
+  CheckCircle, 
+  Tag, 
+  Clock, 
+  Eye, 
+  XCircle 
+} from 'lucide-react';
+
 
 export default function ReviewClaims() {
   const { user } = useAuth();
