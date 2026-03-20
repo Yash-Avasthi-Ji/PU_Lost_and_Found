@@ -59,45 +59,38 @@ export default function ReviewClaims() {
   };
 
   const handleReject = async (claimId: string, foundItemId: string) => {
-    const { error } = await supabase.from('claims').update({ status: 'REJECTED' as any }).eq('id', claimId);
-    if (error) { toast.error(error.message); return; }
+    try {
+      const { error } = await supabase.rpc('reject_item_claim', { p_claim_id: claimId });
+      if (error) throw error;
 
-    // Reset item status back to STORED
-    await supabase.from('found_items').update({ status: 'STORED' as any }).eq('id', foundItemId);
-
-    toast.success('Claim rejected');
-    fetchClaims();
+      toast.success('Claim rejected');
+      fetchClaims();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to reject claim');
+    }
   };
 
   const handleReturnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !returnDialog) return;
     try {
-      const { error: returnError } = await supabase.from('return_records').insert({
-        found_item_id: returnDialog.found_item_id,
-        student_id: returnDialog.student_id,
-        staff_verifier: user.id,
-        ...returnForm,
-      });
-      if (returnError) throw returnError;
-
-      await supabase.from('claims').update({ status: 'APPROVED' as any }).eq('id', returnDialog.id);
-      await supabase.from('found_items').update({ status: 'RETURNED' as any }).eq('id', returnDialog.found_item_id);
-
-      await supabase.from('audit_logs').insert({
-        action: 'ITEM_RETURNED',
-        entity_type: 'found_items',
-        entity_id: returnDialog.found_item_id,
-        performed_by: user.id,
-        details: { claim_id: returnDialog.id, student_id: returnDialog.student_id, student_name: returnForm.student_name, student_id_card: returnForm.student_id_card_number } as any,
+      // Use the ACID compliant RPC for all-or-nothing transactional return
+      const { error: rpcError } = await supabase.rpc('finalise_item_return', {
+        p_claim_id: returnDialog.id,
+        p_student_id_card_number: returnForm.student_id_card_number,
+        p_notes: returnForm.notes || null,
       });
 
-      await supabase.from('notifications').insert({
-        user_id: returnDialog.student_id,
-        title: 'Claim Approved!',
-        message: `Your claim for "${returnDialog.found_items?.title}" has been approved and the item has been returned.`,
-        link: '/my-claims',
-      });
+      if (rpcError) throw rpcError;
+
+      toast.success('Item successfully returned and record finalized');
+      setReturnDialog(null);
+      fetchClaims();
+    } catch (err: any) {
+      console.error('Return Error:', err);
+      toast.error(err.message || 'Failed to finalize return');
+    }
+  };
 
       toast.success('Item return recorded successfully!');
       setReturnDialog(null);
