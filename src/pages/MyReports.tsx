@@ -6,13 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ITEM_CATEGORIES, CAMPUS_LOCATIONS } from '@/lib/types';
 import { uploadItemImage } from '@/lib/uploadImage';
-import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search } from 'lucide-react';
+import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search, Eye } from 'lucide-react';
 import { SignedImage } from '@/components/SignedImage';
 
 import { toast } from 'sonner';
@@ -140,6 +140,9 @@ export default function MyReports() {
                 <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white pb-8">
                   <DialogHeader>
                     <DialogTitle className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">Report a Lost Item</DialogTitle>
+                    <DialogDescription className="sr-only">
+                      Fill out the form below to report an item you've lost on campus.
+                    </DialogDescription>
                   </DialogHeader>
                   <p className="text-blue-100 text-sm mt-1">Provide as many details as possible for better matching.</p>
                 </div>
@@ -334,6 +337,9 @@ export default function MyReports() {
         {/* Report Detail Dialog */}
         <Dialog open={!!selectedReport} onOpenChange={(o) => (!o && setSelectedReport(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+            <DialogDescription className="sr-only">
+              Detailed view of the lost item report including description and status.
+            </DialogDescription>
             {selectedReport && (
               <div className="flex flex-col">
                 <div className="w-full h-64 bg-muted relative">

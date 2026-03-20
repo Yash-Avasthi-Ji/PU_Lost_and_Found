@@ -2,7 +2,7 @@ import { ReactNode, useState, useEffect } from 'react';
 import { AppSidebar } from './AppSidebar';
 import { NotificationBell } from './NotificationBell';
 import { Menu, Package } from 'lucide-react';
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'react-router-dom';
 
@@ -37,6 +37,9 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-[280px] pt-0 border-r-border/50 shadow-2xl">
                 <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Access navigation links and user profile settings.
+                </SheetDescription>
                 <AppSidebar isMobile />
               </SheetContent>
             </Sheet>
