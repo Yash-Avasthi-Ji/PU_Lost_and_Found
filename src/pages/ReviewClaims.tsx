@@ -12,7 +12,7 @@ import { SignedImage } from '@/components/SignedImage';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Info, UserCheck, AlertTriangle, ShieldCheck, CheckCircle, Clock, Eye, Tag, XCircle } from 'lucide-react';
+import { Search, Info, UserCheck, AlertTriangle } from 'lucide-react';
 
 export default function ReviewClaims() {
   const { user } = useAuth();
@@ -249,10 +249,6 @@ export default function ReviewClaims() {
         {/* Claim Detail Dialog */}
         <Dialog open={!!detailDialog} onOpenChange={(o) => (!o && setDetailDialog(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
-            <DialogHeader className="sr-only">
-              <DialogTitle>Claim Verification: {detailDialog?.found_items?.title}</DialogTitle>
-              <DialogDescription>Review student identity and compare found item with lost report details.</DialogDescription>
-            </DialogHeader>
             {detailDialog && (
               <div className="flex flex-col">
                 <div className="w-full h-48 bg-muted relative">

@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ITEM_CATEGORIES, CAMPUS_LOCATIONS } from '@/lib/types';
 import { uploadItemImage } from '@/lib/uploadImage';
-import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search, Eye } from 'lucide-react';
+import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search } from 'lucide-react';
 import { SignedImage } from '@/components/SignedImage';
 
 import { toast } from 'sonner';
@@ -140,8 +140,8 @@ export default function MyReports() {
                 <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white pb-8">
                   <DialogHeader>
                     <DialogTitle className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">Report a Lost Item</DialogTitle>
-                    <DialogDescription className="text-blue-100 text-sm mt-1">Provide as many details as possible for better matching.</DialogDescription>
                   </DialogHeader>
+                  <p className="text-blue-100 text-sm mt-1">Provide as many details as possible for better matching.</p>
                 </div>
                 
                 <form onSubmit={handleSubmit} className="p-6 pt-2 space-y-6 -mt-4 bg-background rounded-t-3xl relative z-10">
@@ -334,10 +334,6 @@ export default function MyReports() {
         {/* Report Detail Dialog */}
         <Dialog open={!!selectedReport} onOpenChange={(o) => (!o && setSelectedReport(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
-            <DialogHeader className="sr-only">
-              <DialogTitle>Report Details: {selectedReport?.title}</DialogTitle>
-              <DialogDescription>View identifying attributes and timeline of your reported lost item.</DialogDescription>
-            </DialogHeader>
             {selectedReport && (
               <div className="flex flex-col">
                 <div className="w-full h-64 bg-muted relative">
