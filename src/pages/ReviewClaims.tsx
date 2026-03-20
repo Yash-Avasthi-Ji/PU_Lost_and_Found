@@ -12,8 +12,7 @@ import { SignedImage } from '@/components/SignedImage';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Info, UserCheck, AlertTriangle, ShieldCheck, CheckCircle, Eye, Clock, Tag, XCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { Search, Info, UserCheck, AlertTriangle } from 'lucide-react';
 
 export default function ReviewClaims() {
   const { user } = useAuth();
@@ -250,12 +249,6 @@ export default function ReviewClaims() {
         {/* Claim Detail Dialog */}
         <Dialog open={!!detailDialog} onOpenChange={(o) => (!o && setDetailDialog(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
-            <DialogHeader className="sr-only">
-              <DialogTitle>{detailDialog?.found_items?.title || "Claim Details"}</DialogTitle>
-              <DialogDescription>
-                {detailDialog?.found_items?.description || "View comparison between found item and claim proof."}
-              </DialogDescription>
-            </DialogHeader>
             {detailDialog && (
               <div className="flex flex-col">
                 <div className="w-full h-48 bg-muted relative">
@@ -405,19 +398,15 @@ export default function ReviewClaims() {
         {/* Return Record Dialog */}
         <Dialog open={!!returnDialog} onOpenChange={(o) => (!o && setReturnDialog(null))}>
           <DialogContent className="sm:max-w-md p-0 overflow-hidden border-0 rounded-3xl shadow-2xl">
-               <DialogTitle className="sr-only">Record Item Return</DialogTitle>
-               <DialogDescription className="sr-only">
+            <div className="bg-emerald-600 p-6 text-white text-center pb-8">
+               <div className="mx-auto bg-white/20 h-16 w-16 flex items-center justify-center rounded-full mb-4 shadow-inner">
+                  <CheckCircle className="h-8 w-8 text-white" />
+               </div>
+               <DialogTitle className="text-2xl font-bold tracking-tight">Record Item Return</DialogTitle>
+               <DialogDescription className="text-emerald-100 mt-2 text-sm font-medium">
                   Verify the physical student ID card against these details before handing over the item.
                </DialogDescription>
-               <div className="bg-emerald-600 p-6 text-white text-center pb-8">
-                  <div className="mx-auto bg-white/20 h-16 w-16 flex items-center justify-center rounded-full mb-4 shadow-inner">
-                     <CheckCircle className="h-8 w-8 text-white" />
-                  </div>
-                  <h2 className="text-2xl font-bold tracking-tight">Record Item Return</h2>
-                  <p className="text-emerald-100 mt-2 text-sm font-medium">
-                     Verify the physical student ID card against these details before handing over the item.
-                  </p>
-               </div>
+            </div>
             
             <form onSubmit={handleReturnSubmit} className="p-6 pt-2 space-y-5 -mt-4 bg-background rounded-t-3xl relative z-10">
               <div className="space-y-2">

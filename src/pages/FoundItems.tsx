@@ -245,10 +245,6 @@ export default function FoundItems() {
         {/* Item Detail Dialog */}
         <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
-            <DialogHeader className="sr-only">
-              <DialogTitle>{selectedItem?.title || "Item Details"}</DialogTitle>
-              <DialogDescription>{selectedItem?.description || "View details of the found item."}</DialogDescription>
-            </DialogHeader>
             {selectedItem && (
               <div className="flex flex-col md:flex-row h-[80vh] md:h-[600px]">
                 <div className="w-full md:w-1/2 h-64 md:h-full bg-muted relative">
