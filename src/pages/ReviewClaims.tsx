@@ -12,7 +12,7 @@ import { SignedImage } from '@/components/SignedImage';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Info, UserCheck, AlertTriangle, ShieldCheck, Clock, CheckCircle, XCircle, Eye, Tag } from 'lucide-react';
+import { Search, Info, UserCheck, AlertTriangle } from 'lucide-react';
 
 export default function ReviewClaims() {
   const { user } = useAuth();
@@ -249,9 +249,6 @@ export default function ReviewClaims() {
         {/* Claim Detail Dialog */}
         <Dialog open={!!detailDialog} onOpenChange={(o) => (!o && setDetailDialog(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
-            <DialogDescription className="sr-only">
-              Detailed comparison between the found item and the claimant's lost report.
-            </DialogDescription>
             {detailDialog && (
               <div className="flex flex-col">
                 <div className="w-full h-48 bg-muted relative">
