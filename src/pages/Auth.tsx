@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Package, KeyRound, ArrowLeft } from 'lucide-react';
@@ -47,6 +48,9 @@ export default function Auth() {
 
   return (
     <main className="flex min-h-screen bg-slate-50 dark:bg-slate-950">
+      <Helmet>
+        <title>{mode === 'signup' ? 'Sign Up' : mode === 'reset' ? 'Reset Password' : 'Sign In'} | PU Lost & Found</title>
+      </Helmet>
       {/* Left side - branding */}
       <div className="hidden w-1/2 flex-col justify-between bg-primary p-12 text-primary-foreground lg:flex relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-primary via-primary/90 to-blue-900 pointer-events-none" />
@@ -66,12 +70,12 @@ export default function Auth() {
           </h2>
           <p className="text-primary-foreground/90 mt-6 text-lg max-w-lg font-medium">
             Report lost items and get matched to found items automatically.
-            Your university's definitive, secure inventory system.
+            Poornima University's definitive, secure inventory system.
           </p>
         </div>
         
         <p className="relative z-10 text-sm font-medium text-primary-foreground/60">
-          © {new Date().getFullYear()} University Lost & Found Portal
+          © {new Date().getFullYear()} Poornima University Lost & Found Portal
         </p>
       </div>
 
@@ -119,13 +123,13 @@ export default function Auth() {
               )}
               
               <div className="space-y-2">
-                <Label htmlFor="email" className="font-semibold">University Email</Label>
+                <Label htmlFor="email" className="font-semibold">Poornima University Email</Label>
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="you@university.edu"
+                  placeholder="you@poornima.edu.in"
                   required
                   className="h-12 rounded-xl bg-muted/50 border-transparent focus:bg-background transition-colors"
                 />

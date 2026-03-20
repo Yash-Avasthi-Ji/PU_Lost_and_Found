@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +27,9 @@ export default function AdminAudit() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>Audit Logs | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-7xl mx-auto">
         
         {/* Header Section */}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,9 @@ export default function Profile() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>Profile | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-4xl mx-auto">
         
         {/* Header Section */}
@@ -117,7 +121,7 @@ export default function Profile() {
                       disabled 
                       className="rounded-xl bg-muted/50 border-transparent h-12 cursor-not-allowed opacity-70" 
                     />
-                    <p className="text-[10px] text-muted-foreground font-medium px-1">Email cannot be changed as it is tied to your university identity.</p>
+                    <p className="text-[10px] text-muted-foreground font-medium px-1">Email cannot be changed as it is tied to your Poornima University identity.</p>
                   </div>
 
                   <div className="space-y-2">

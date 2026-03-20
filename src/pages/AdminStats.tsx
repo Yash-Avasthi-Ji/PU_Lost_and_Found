@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { StatCard } from '@/components/StatCard';
 import { supabase } from '@/integrations/supabase/client';
@@ -45,6 +46,9 @@ export default function AdminStats() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>System Analytics | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-7xl mx-auto">
         
         {/* Header Section */}

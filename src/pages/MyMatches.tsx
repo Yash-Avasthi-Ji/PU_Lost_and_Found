@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -69,6 +70,9 @@ export default function MyMatches() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>My Matches | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-6xl mx-auto">
         <motion.div 
           initial={{ opacity: 0, y: -20 }}

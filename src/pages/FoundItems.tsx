@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -71,6 +72,9 @@ export default function FoundItems() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>Campus Found Items | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-7xl mx-auto">
         
         {/* Header Section */}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,9 @@ export default function RegisterItem() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>Register Found Item | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-4xl mx-auto">
         
         {/* Header Section */}

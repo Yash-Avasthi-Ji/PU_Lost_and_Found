@@ -1,5 +1,5 @@
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import {
   Search, Package, FileText, GitCompare, ClipboardCheck,
   BarChart3, Bell, LogOut, Shield, Users, Home, User
@@ -61,34 +61,35 @@ export function AppSidebar({ className, isMobile }: AppSidebarProps) {
           </div>
           <div>
             <h1 className="font-display text-lg font-extrabold tracking-tight leading-tight text-white/90">Lost & Found</h1>
-            <p className="text-xs text-sidebar-foreground/60 font-medium tracking-wide">UNIVERSITY PORTAL</p>
+            <p className="text-xs text-sidebar-foreground/60 font-medium tracking-wide">POORNIMA UNIVERSITY</p>
           </div>
         </div>
 
         <nav className="flex-1 space-y-1.5 overflow-y-auto px-4 py-6 custom-scrollbar">
-          {links.map(link => {
-            const isActive = location.pathname === link.to;
-            return (
-              <button
-                key={link.to}
-                onClick={() => navigate(link.to)}
-                className={cn(
-                  "group flex w-full items-center gap-3.5 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 relative overflow-hidden",
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:shadow-sm"
-                )}
-              >
-                {isActive && (
-                  <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-                )}
-                <div className={cn("flex items-center justify-center rounded-lg p-1 transition-colors", isActive ? "bg-white/20" : "")}>
-                  <link.icon className={cn("h-4 w-4 transition-transform group-hover:scale-110", isActive ? "text-primary-foreground" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground")} />
-                </div>
-                {link.label}
-              </button>
-            );
-          })}
+          {links.map(link => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              className={({ isActive }) => cn(
+                "group flex w-full items-center gap-3.5 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 relative overflow-hidden",
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
+                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:shadow-sm"
+              )}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  )}
+                  <div className={cn("flex items-center justify-center rounded-lg p-1 transition-colors", isActive ? "bg-white/20" : "")}>
+                    <link.icon className={cn("h-4 w-4 transition-transform group-hover:scale-110", isActive ? "text-primary-foreground" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground")} />
+                  </div>
+                  {link.label}
+                </>
+              )}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="border-t border-sidebar-border/50 p-5 mt-auto bg-sidebar/40 backdrop-blur-sm">

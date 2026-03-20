@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -106,6 +107,9 @@ export default function MyReports() {
 
   return (
     <DashboardLayout>
+      <Helmet>
+        <title>My Lost Reports | PU Lost & Found</title>
+      </Helmet>
       <div className="flex flex-col gap-8 pb-12 w-full max-w-7xl mx-auto">
         
         {/* Header Section */}

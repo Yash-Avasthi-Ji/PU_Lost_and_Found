@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { LockKeyhole, CheckCircle2, ArrowLeft } from 'lucide-react';
@@ -80,6 +81,9 @@ export default function ResetPassword() {
   if (!ready) {
     return (
       <main className="flex min-h-screen items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
+        <Helmet>
+          <title>Resetting Password... | PU Lost & Found</title>
+        </Helmet>
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-muted-foreground animate-pulse">Verifying reset link…</p>
@@ -92,6 +96,9 @@ export default function ResetPassword() {
     return (
       <main className="flex min-h-screen items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
         <Card className="w-full max-w-md border-0 bg-background shadow-2xl rounded-3xl p-2 sm:p-4">
+          <Helmet>
+            <title>Password Updated | PU Lost & Found</title>
+          </Helmet>
           <CardContent className="pt-8 flex flex-col items-center gap-4 text-center">
             <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
@@ -111,8 +118,11 @@ export default function ResetPassword() {
          <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/3" />
        </div>
 
-       <Card className="w-full max-w-md border-0 bg-background shadow-2xl rounded-3xl p-2 sm:p-4 z-10 relative">
-         <CardHeader className="text-center pb-6">
+        <Card className="w-full max-w-md border-0 bg-background shadow-2xl rounded-3xl p-2 sm:p-4 z-10 relative">
+          <Helmet>
+            <title>Set New Password | PU Lost & Found</title>
+          </Helmet>
+          <CardHeader className="text-center pb-6">
            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-900/30">
              <LockKeyhole className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
            </div>

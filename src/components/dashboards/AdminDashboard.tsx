@@ -43,7 +43,7 @@ export function AdminDashboard() {
               Admin Control Center
             </h1>
             <p className="text-slate-300 text-lg md:text-xl max-w-2xl font-medium drop-shadow-sm">
-              Global system monitoring and infrastructure management. View real-time status updates across all university departments.
+              Global system monitoring and infrastructure management. View real-time status updates across all Poornima University departments.
             </p>
           </div>
         </div>

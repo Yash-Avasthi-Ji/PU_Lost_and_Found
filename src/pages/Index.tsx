@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import {
   Search,
@@ -84,6 +85,10 @@ const testimonials = [
 export default function Index() {
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
+      <Helmet>
+        <title>Home | PU Lost & Found - Poornima University</title>
+        <meta name="description" content="Report lost items and browse found belongings at Poornima University. AI-powered matching engine for campus recovery." />
+      </Helmet>
       {/* ─── NAVBAR ─── */}
       <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/70 backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -308,7 +313,7 @@ export default function Index() {
                 <span className="font-display text-lg font-bold tracking-tight">PU Lost&nbsp;&amp;&nbsp;Found</span>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-xs">
-                The official university platform for reporting, tracking, and recovering lost belongings on campus.
+                The official Poornima University platform for reporting, tracking, and recovering lost belongings on campus.
               </p>
             </div>
 
@@ -325,19 +330,19 @@ export default function Index() {
             <div>
               <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Resources</h4>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Campus Safety</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Terms of Use</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> FAQ</a></li>
+                <li><Link to="/auth" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Campus Safety</Link></li>
+                <li><Link to="/auth" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Privacy Policy</Link></li>
+                <li><Link to="/auth" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Terms of Use</Link></li>
+                <li><Link to="/auth" className="hover:text-foreground transition-colors flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> FAQ</Link></li>
               </ul>
             </div>
 
             <div>
               <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Contact</h4>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-accent shrink-0" /> lostandfound@pu.edu</li>
-                <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-accent shrink-0" /> +91-172-XXXXXXX</li>
-                <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-accent shrink-0" /> Admin Block, PU Campus</li>
+                <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-accent shrink-0" /> helpdesk@poornima.edu.in</li>
+                <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-accent shrink-0" /> +91-8875666617</li>
+                <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-accent shrink-0" /> IS-2027-2031, Sitapura Extension, Jaipur</li>
                 <li className="flex items-center gap-2"><Globe className="h-4 w-4 text-accent shrink-0" /> pu-lost-and-found.vercel.app</li>
               </ul>
             </div>
