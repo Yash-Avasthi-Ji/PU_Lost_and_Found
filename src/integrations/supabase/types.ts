@@ -351,6 +351,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      finalise_item_return: {
+        Args: {
+          p_claim_id: string
+          p_notes?: string | null
+          p_student_email: string
+          p_student_id_card_number: string
+          p_student_name: string
+        }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -358,7 +368,11 @@ export type Database = {
         }
         Returns: boolean
       }
-      student_claim_item: { Args: { p_item_id: string }; Returns: undefined }
+      reject_item_claim: { Args: { p_claim_id: string }; Returns: undefined }
+      student_claim_item: {
+        Args: { p_item_id: string; p_lost_report_id?: string | null }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "student" | "staff" | "admin"

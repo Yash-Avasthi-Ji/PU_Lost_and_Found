@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Package, CheckCircle, Clock, AlertTriangle, BarChart3, ShieldCheck } from 'lucide-react';
+import { Package, CheckCircle, Clock, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { StatCard } from '@/components/StatCard';

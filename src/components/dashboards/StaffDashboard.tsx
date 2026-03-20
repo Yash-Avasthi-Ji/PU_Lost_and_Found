@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, ClipboardCheck, CheckCircle, Clock, ArrowRight } from 'lucide-react';
+import { Package, CheckCircle, Clock, ArrowRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
 import { StatCard } from '@/components/StatCard';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 
 export function StaffDashboard() {
-  const { profile } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState({ stored: 0, pendingClaims: 0, returned: 0 });
   const [loading, setLoading] = useState(true);

@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import {
-  Search,
   Bell,
   ShieldCheck,
   ArrowRight,
@@ -22,16 +21,18 @@ import {
 import { Button } from "@/components/ui/button";
 
 /* ──────────────── animation helpers ──────────────── */
-const fadeUp = {
+const bezierEase: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
+
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.08, duration: 0.55, ease: [0.25, 0.46, 0.45, 0.94] },
+    transition: { delay: i * 0.08, duration: 0.55, ease: bezierEase },
   }),
 };
 
-const stagger = { visible: { transition: { staggerChildren: 0.1 } } };
+const stagger: Variants = { visible: { transition: { staggerChildren: 0.1 } } };
 
 /* ──────────────── data ──────────────── */
 const stats = [

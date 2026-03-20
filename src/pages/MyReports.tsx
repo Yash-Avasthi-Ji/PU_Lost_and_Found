@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -35,15 +35,23 @@ export default function MyReports() {
   const [customCategory, setCustomCategory] = useState('');
   const [customLocation, setCustomLocation] = useState('');
 
-  const fetchReports = async () => {
+  const fetchReports = useCallback(async () => {
     if (!user) return;
     setFetching(true);
     const { data } = await supabase.from('lost_reports').select('*').eq('student_id', user.id).order('created_at', { ascending: false });
     setReports(data || []);
     setFetching(false);
-  };
+  }, [user]);
 
-  useEffect(() => { fetchReports(); }, [user]);
+  useEffect(() => {
+    void fetchReports();
+  }, [fetchReports]);
+
+  useEffect(() => () => {
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+    }
+  }, [imagePreview]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -94,7 +102,7 @@ export default function MyReports() {
       setCustomLocation('');
       setImageFile(null);
       setImagePreview(null);
-      fetchReports();
+      await fetchReports();
       // Matching handled automatically by database triggers
 
     } catch (err: any) {

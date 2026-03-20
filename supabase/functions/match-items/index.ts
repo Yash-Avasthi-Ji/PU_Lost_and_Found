@@ -7,6 +7,35 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+type LostReport = {
+  id: string;
+  student_id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  color: string | null;
+  brand: string | null;
+  last_seen_location: string | null;
+  date_lost: string;
+};
+
+type FoundItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  color: string | null;
+  brand: string | null;
+  location_found: string | null;
+  date_found: string;
+};
+
+type MatchInsert = {
+  lost_report_id: string;
+  found_item_id: string;
+  confidence: number;
+};
+
 function normalize(s: string | null | undefined): string {
   return (s || "").toLowerCase().trim();
 }
@@ -23,18 +52,14 @@ function wordOverlap(a: string, b: string): number {
 function dateDiffDays(a: string, b: string): number {
   const da = new Date(a).getTime();
   const db = new Date(b).getTime();
+  if (Number.isNaN(da) || Number.isNaN(db)) return Number.POSITIVE_INFINITY;
   return Math.abs(da - db) / (1000 * 60 * 60 * 24);
 }
 
-function computeConfidence(
-  lost: Record<string, any>,
-  found: Record<string, any>
-): number {
+function computeConfidence(lost: LostReport, found: FoundItem): number {
   let score = 0;
   if (normalize(lost.category) === normalize(found.category)) score += 25;
-  const lostLoc = lost.last_seen_location;
-  const foundLoc = found.location_found;
-  if (normalize(lostLoc) === normalize(foundLoc)) score += 20;
+  if (normalize(lost.last_seen_location) === normalize(found.location_found)) score += 20;
   if (lost.color && found.color && normalize(lost.color) === normalize(found.color)) score += 15;
   if (lost.brand && found.brand && normalize(lost.brand) === normalize(found.brand)) score += 15;
   score += wordOverlap(lost.title, found.title) * 15;
@@ -47,81 +72,102 @@ function computeConfidence(
   return Math.min(Math.round(score), 100);
 }
 
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      throw new Error("Missing Supabase environment configuration");
+    }
 
     // Authenticate the caller
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     const token = authHeader.replace("Bearer ", "");
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     // Verify caller has staff or admin role
     const { data: roleData } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!roleData || !['staff', 'admin'].includes(roleData.role)) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!roleData || !["staff", "admin"].includes(roleData.role)) {
+      return jsonResponse({ error: "Forbidden" }, 403);
     }
 
     let lostReportId: string | null = null;
     try {
       const body = await req.json();
-      lostReportId = body.lost_report_id || null;
-    } catch { /* no body */ }
+      if (body?.lost_report_id !== undefined && typeof body.lost_report_id !== "string") {
+        return jsonResponse({ error: "lost_report_id must be a string" }, 400);
+      }
+      lostReportId = body?.lost_report_id || null;
+    } catch {
+      // Requests without a JSON body are treated as a full backfill run.
+    }
 
     let lostQuery = supabase.from("lost_reports").select("*");
     if (lostReportId) lostQuery = lostQuery.eq("id", lostReportId);
-    const { data: lostReports, error: lostErr } = await lostQuery;
+    const { data: lostReports, error: lostErr } = await lostQuery.returns<LostReport[]>();
     if (lostErr) throw lostErr;
 
     const { data: foundItems, error: foundErr } = await supabase
       .from("found_items")
       .select("*")
-      .in("status", ["STORED", "MATCHED"]);
+      .in("status", ["STORED", "MATCHED"])
+      .returns<FoundItem[]>();
     if (foundErr) throw foundErr;
+
+    if (!lostReports?.length || !foundItems?.length) {
+      return jsonResponse({ matched: 0, matches: [] });
+    }
 
     const { data: existingMatches } = await supabase
       .from("matches")
-      .select("lost_report_id, found_item_id");
+      .select("lost_report_id, found_item_id")
+      .returns<Array<{ lost_report_id: string; found_item_id: string }>>();
+
     const existingSet = new Set(
       (existingMatches || []).map(
-        (m: any) => `${m.lost_report_id}:${m.found_item_id}`
+        (match) => `${match.lost_report_id}:${match.found_item_id}`
       )
     );
 
-    const newMatches: any[] = [];
+    const newMatches: MatchInsert[] = [];
     const THRESHOLD = 25;
 
-    for (const lost of lostReports || []) {
-      for (const found of foundItems || []) {
+    for (const lost of lostReports) {
+      for (const found of foundItems) {
         const key = `${lost.id}:${found.id}`;
         if (existingSet.has(key)) continue;
         const confidence = computeConfidence(lost, found);
@@ -138,12 +184,15 @@ Deno.serve(async (req) => {
     if (newMatches.length > 0) {
       const { error: insertErr } = await supabase
         .from("matches")
-        .insert(newMatches);
+        .upsert(newMatches, {
+          onConflict: "lost_report_id,found_item_id",
+          ignoreDuplicates: true,
+        });
       if (insertErr) throw insertErr;
 
       const notifData = [];
       for (const m of newMatches) {
-        const lost = (lostReports || []).find((r: any) => r.id === m.lost_report_id);
+        const lost = lostReports.find((report) => report.id === m.lost_report_id);
         if (lost) {
           notifData.push({
             user_id: lost.student_id,
@@ -154,25 +203,28 @@ Deno.serve(async (req) => {
         }
       }
       if (notifData.length > 0) {
-        await supabase.from("notifications").insert(notifData);
+        const { error: notificationErr } = await supabase
+          .from("notifications")
+          .insert(notifData);
+        if (notificationErr) {
+          console.error("match-items notification insert failed", notificationErr);
+        }
       }
 
-      const matchedFoundIds = [...new Set(newMatches.map((m: any) => m.found_item_id))];
-      await supabase
+      const matchedFoundIds = [...new Set(newMatches.map((match) => match.found_item_id))];
+      const { error: statusErr } = await supabase
         .from("found_items")
         .update({ status: "MATCHED" })
         .in("id", matchedFoundIds)
         .eq("status", "STORED");
+      if (statusErr) {
+        console.error("match-items found_items status update failed", statusErr);
+      }
     }
 
-    return new Response(
-      JSON.stringify({ matched: newMatches.length, matches: newMatches }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  } catch (err: any) {
-    return new Response(JSON.stringify({ error: "Internal server error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ matched: newMatches.length, matches: newMatches });
+  } catch (err) {
+    console.error("match-items failed", err);
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
 });

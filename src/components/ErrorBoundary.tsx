@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
+import { Component, ErrorInfo, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCcw, Home } from "lucide-react";
 
@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Go to Home
             </Button>
           </div>
-          {process.env.NODE_ENV === "development" && (
+          {import.meta.env.DEV && (
             <div className="mt-12 p-6 rounded-2xl bg-muted/30 border border-border/50 text-left w-full max-w-2xl overflow-auto group">
               <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3 opacity-50">Stack Trace</p>
               <pre className="text-sm font-mono text-destructive/80 whitespace-pre-wrap leading-relaxed">

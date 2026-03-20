@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { SignedImage } from '@/components/SignedImage';
 import { ITEM_CATEGORIES } from '@/lib/types';
-import { Search, MapPin, Calendar, Clock, Filter, Eye, Tag } from 'lucide-react';
+import { Search, MapPin, Calendar, Filter, Eye, Tag } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -33,7 +33,7 @@ export default function FoundItems() {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [claiming, setClaiming] = useState(false);
 
-  const fetchItems = async (showLoading = true) => {
+  const fetchItems = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
     let query = supabase.from('found_items').select('*').order('created_at', { ascending: false });
     if (category !== 'all') query = query.eq('category', category);
@@ -44,11 +44,13 @@ export default function FoundItems() {
     const { data } = await query;
     setItems(data || []);
     setLoading(false);
-  };
+  }, [category, search]);
 
   useEffect(() => {
     // Debounce the search/filter fetch
-    const timeoutId = setTimeout(() => fetchItems(true), 300);
+    const timeoutId = setTimeout(() => {
+      void fetchItems(true);
+    }, 300);
     
     // Subscribe to real-time changes
     const channel = supabase
@@ -61,7 +63,7 @@ export default function FoundItems() {
           table: 'found_items',
         },
         () => {
-          fetchItems(false); // Refresh list without full page loading state
+          void fetchItems(false); // Refresh list without full page loading state
         }
       )
       .subscribe();
@@ -70,7 +72,7 @@ export default function FoundItems() {
       clearTimeout(timeoutId);
       supabase.removeChannel(channel);
     };
-  }, [search, category]);
+  }, [fetchItems]);
 
   const handleClaim = async (item: any) => {
     if (!user) return;
@@ -80,9 +82,7 @@ export default function FoundItems() {
       if (error) throw error;
       toast.success('Claim submitted! Staff will review your request.');
       setSelectedItem(null);
-      // Refresh list
-      const { data } = await supabase.from('found_items').select('*').order('created_at', { ascending: false });
-      setItems(data || []);
+      await fetchItems(false);
     } catch (err: any) {
       toast.error(err.message);
     } finally {

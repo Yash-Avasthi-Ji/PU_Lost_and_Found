@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GitCompare, ArrowRight, MapPin, Search } from 'lucide-react';
 import { SignedImage } from '@/components/SignedImage';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 
 export default function MyMatches() {
   const { user } = useAuth();
@@ -17,7 +17,7 @@ export default function MyMatches() {
   const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<string | null>(null);
 
-  const fetchMatches = async () => {
+  const fetchMatches = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from('matches')
@@ -26,9 +26,11 @@ export default function MyMatches() {
       .order('confidence', { ascending: false });
     setMatches(data || []);
     setLoading(false);
-  };
+  }, [user]);
 
-  useEffect(() => { fetchMatches(); }, [user]);
+  useEffect(() => {
+    void fetchMatches();
+  }, [fetchMatches]);
 
   useEffect(() => {
     if (!user) return;
@@ -43,7 +45,7 @@ export default function MyMatches() {
           table: 'matches',
         },
         () => {
-          fetchMatches();
+          void fetchMatches();
         }
       )
       .subscribe();
@@ -51,15 +53,15 @@ export default function MyMatches() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [fetchMatches, user]);
 
   const requestPickup = async (match: any) => {
     if (!user) return;
     setClaimingId(match.id);
     try {
-      const { error } = await supabase.rpc('student_claim_item', { 
+      const { error } = await supabase.rpc('student_claim_item', {
         p_item_id: match.found_item_id,
-        p_lost_report_id: match.lost_report_id 
+        p_lost_report_id: match.lost_report_id
       });
       if (error) {
         if (error.message?.includes('already')) {
@@ -70,7 +72,7 @@ export default function MyMatches() {
       } else {
         toast.success('Pickup requested! Staff will review your claim.');
       }
-      fetchMatches();
+      await fetchMatches();
     } catch (err: any) {
       toast.error(err.message || 'Failed to send claim request');
     } finally {
@@ -78,7 +80,7 @@ export default function MyMatches() {
     }
   };
 
-  const containerVariants = {
+  const containerVariants: Variants = {
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
@@ -86,7 +88,7 @@ export default function MyMatches() {
     }
   };
 
-  const itemVariants = {
+  const itemVariants: Variants = {
     hidden: { opacity: 0, y: 20 },
     show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
   };

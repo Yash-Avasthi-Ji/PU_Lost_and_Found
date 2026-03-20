@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog';
 import { SignedImage } from '@/components/SignedImage';
 import { Label } from '@/components/ui/label';
-import { Eye, Search, Tag, Info, Clock, CheckCircle, XCircle, ClipboardCheck, MapPin, Calendar } from 'lucide-react';
+import { Eye, Tag, Info, Clock, CheckCircle, XCircle, ClipboardCheck, MapPin, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const statusConfig: Record<string, { icon: any; className: string; bg: string }> = {

@@ -1,8 +1,8 @@
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate, useLocation, NavLink } from 'react-router-dom';
+import { useNavigate, NavLink } from 'react-router-dom';
 import {
   Search, Package, FileText, GitCompare, ClipboardCheck,
-  BarChart3, Bell, LogOut, Shield, Users, Home, User
+  BarChart3, LogOut, Shield, Users, Home, User
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -42,7 +42,6 @@ interface AppSidebarProps {
 export function AppSidebar({ className, isMobile }: AppSidebarProps) {
   const { role, profile, signOut } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const links = role === 'admin' ? adminLinks : role === 'staff' ? staffLinks : studentLinks;
   const roleLabel = role === 'admin' ? 'Administrator' : role === 'staff' ? 'Staff' : 'Student';

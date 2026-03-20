@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,7 +12,8 @@ import { SignedImage } from '@/components/SignedImage';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Info, UserCheck, AlertTriangle } from 'lucide-react';
+import { Search, Info, UserCheck, AlertTriangle, ShieldCheck, CheckCircle, Tag, Clock, Eye, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function ReviewClaims() {
   const { user } = useAuth();
@@ -84,7 +85,7 @@ export default function ReviewClaims() {
     setReturnDialog(claim);
   };
 
-  const handleReject = async (claimId: string, foundItemId: string) => {
+  const handleReject = async (claimId: string) => {
     try {
       const { error } = await supabase.rpc('reject_item_claim', { p_claim_id: claimId });
       if (error) throw error;
@@ -103,6 +104,8 @@ export default function ReviewClaims() {
       // Use the ACID compliant RPC for all-or-nothing transactional return
       const { error: rpcError } = await supabase.rpc('finalise_item_return', {
         p_claim_id: returnDialog.id,
+        p_student_name: returnForm.student_name,
+        p_student_email: returnForm.student_email,
         p_student_id_card_number: returnForm.student_id_card_number,
         p_notes: returnForm.notes || null,
       });
@@ -233,7 +236,7 @@ export default function ReviewClaims() {
                           <Button size="sm" onClick={() => handleApprove(claim)} className="flex-1 md:w-full gap-2 rounded-xl h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
                             <CheckCircle className="h-4 w-4" /> Return Item
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => handleReject(claim.id, claim.found_item_id)} className="flex-none px-4 md:w-full gap-2 rounded-xl h-10 text-destructive hover:bg-destructive/10 hover:text-destructive font-semibold">
+                          <Button size="sm" variant="ghost" onClick={() => handleReject(claim.id)} className="flex-none px-4 md:w-full gap-2 rounded-xl h-10 text-destructive hover:bg-destructive/10 hover:text-destructive font-semibold">
                             <XCircle className="h-4 w-4" /> Reject
                           </Button>
                         </div>
