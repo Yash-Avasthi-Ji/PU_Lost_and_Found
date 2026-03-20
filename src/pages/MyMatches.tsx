@@ -19,20 +19,13 @@ export default function MyMatches() {
 
   const fetchMatches = async () => {
     if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from('matches')
-        .select('*, lost_reports!inner(*), found_items(*)')
-        .eq('lost_reports.student_id', user.id)
-        .order('confidence', { ascending: false });
-      
-      if (error) throw error;
-      setMatches(data || []);
-    } catch (err: any) {
-      console.error('Error fetching matches:', err);
-    } finally {
-      setLoading(false);
-    }
+    const { data } = await supabase
+      .from('matches')
+      .select('*, lost_reports!inner(*), found_items(*)')
+      .eq('lost_reports.student_id', user.id)
+      .order('confidence', { ascending: false });
+    setMatches(data || []);
+    setLoading(false);
   };
 
   useEffect(() => { fetchMatches(); }, [user]);

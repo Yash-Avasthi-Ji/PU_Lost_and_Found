@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { SignedImage } from '@/components/SignedImage';
 import { Label } from '@/components/ui/label';
-import { Eye, Search, Tag, Info, Clock, CheckCircle, XCircle, ClipboardCheck, MapPin, Calendar } from 'lucide-react';
+import { Eye, Search, Tag, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const statusConfig: Record<string, { icon: any; className: string; bg: string }> = {
@@ -28,20 +28,13 @@ export default function MyClaims() {
     if (!user) return;
     
     const fetchClaims = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('claims')
-          .select('*, found_items(title, description, location_found, image_url, category, color, brand, date_found)')
-          .eq('student_id', user.id)
-          .order('created_at', { ascending: false });
-        
-        if (error) throw error;
-        setClaims(data || []);
-      } catch (err: any) {
-        console.error('Error fetching claims:', err);
-      } finally {
-        setLoading(false);
-      }
+      const { data } = await supabase
+        .from('claims')
+        .select('*, found_items(title, description, location_found, image_url, category, color, brand, date_found)')
+        .eq('student_id', user.id)
+        .order('created_at', { ascending: false });
+      setClaims(data || []);
+      setLoading(false);
     };
 
     fetchClaims();

@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ITEM_CATEGORIES, CAMPUS_LOCATIONS } from '@/lib/types';
 import { uploadItemImage } from '@/lib/uploadImage';
-import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search, Eye } from 'lucide-react';
+import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search } from 'lucide-react';
 import { SignedImage } from '@/components/SignedImage';
 
 import { toast } from 'sonner';
@@ -38,20 +38,9 @@ export default function MyReports() {
   const fetchReports = async () => {
     if (!user) return;
     setFetching(true);
-    try {
-      const { data, error } = await supabase
-        .from('lost_reports')
-        .select('*')
-        .eq('student_id', user.id)
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      setReports(data || []);
-    } catch (err: any) {
-      console.error('Error fetching reports:', err);
-    } finally {
-      setFetching(false);
-    }
+    const { data } = await supabase.from('lost_reports').select('*').eq('student_id', user.id).order('created_at', { ascending: false });
+    setReports(data || []);
+    setFetching(false);
   };
 
   useEffect(() => { fetchReports(); }, [user]);

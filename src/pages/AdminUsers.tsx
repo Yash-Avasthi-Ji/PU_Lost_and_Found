@@ -46,7 +46,6 @@ export default function AdminUsers() {
   const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserWithRole | null>(null);
   const [isAddingUser, setIsAddingUser] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
   const [newUser, setNewUser] = useState({ full_name: '', email: '', password: '', role: 'student' });
 
   const fetchUsers = async () => {
@@ -76,8 +75,6 @@ export default function AdminUsers() {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isCreating) return;
-    setIsCreating(true);
     try {
       // 1. Create Auth user via signUp
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -106,8 +103,6 @@ export default function AdminUsers() {
       await fetchUsers();
     } catch (err: any) {
       toast.error(`Creation failed: ${err.message}`);
-    } finally {
-      setIsCreating(false);
     }
   };
 
@@ -244,9 +239,7 @@ export default function AdminUsers() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button type="submit" disabled={isCreating} className="w-full h-12 rounded-xl mt-2 font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-lg">
-                      {isCreating ? 'Creating...' : 'Create Account'}
-                    </Button>
+                    <Button type="submit" className="w-full h-12 rounded-xl mt-2 font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-lg">Create Account</Button>
                   </form>
                 </DialogContent>
               </Dialog>
@@ -279,7 +272,7 @@ export default function AdminUsers() {
         >
           <Card className="rounded-3xl border-border/50 shadow-xl overflow-hidden bg-background/60 backdrop-blur-xl">
             <CardContent className="p-0">
-              <div className="hidden md:block overflow-x-auto">
+              <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border/50 bg-muted/30">
@@ -300,13 +293,13 @@ export default function AdminUsers() {
                       >
                         <td className="px-6 py-5">
                           <div className="flex items-center gap-4">
-                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md">
                               {u.full_name?.charAt(0) || u.email.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
                               <p className="font-bold text-foreground truncate">{u.full_name || 'Anonymous User'}</p>
-                              <p className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                                <Mail className="h-3 w-3 shrink-0" /> {u.email}
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <Mail className="h-3 w-3" /> {u.email}
                               </p>
                             </div>
                           </div>
@@ -318,7 +311,7 @@ export default function AdminUsers() {
                         </td>
                         <td className="px-6 py-5">
                           <p className="text-sm font-medium text-muted-foreground flex items-center gap-2 text-nowrap">
-                             <Calendar className="h-4 w-4 opacity-50 shrink-0" />
+                             <Calendar className="h-4 w-4 opacity-50" />
                              {new Date(u.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                           </p>
                         </td>
@@ -327,7 +320,7 @@ export default function AdminUsers() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                               onClick={() => setEditingUser(u)}
                             >
                               <Edit2 className="h-4 w-4" />
@@ -336,7 +329,7 @@ export default function AdminUsers() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                               onClick={() => setDeletingUser(u)}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -349,7 +342,7 @@ export default function AdminUsers() {
                               onValueChange={(val) => handleRoleChange(u, val)}
                               disabled={updatingRole === u.user_id}
                             >
-                              <SelectTrigger className="w-[130px] h-9 rounded-xl border-border/50 bg-background/50 hover:bg-background transition-all shadow-sm font-medium text-xs shrink-0">
+                              <SelectTrigger className="w-[130px] h-9 rounded-xl border-border/50 bg-background/50 hover:bg-background transition-all shadow-sm font-medium text-xs">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent className="rounded-xl border-border/50 shadow-2xl backdrop-blur-xl">
@@ -364,86 +357,6 @@ export default function AdminUsers() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-
-              {/* Mobile Card View */}
-              <div className="grid grid-cols-1 gap-4 p-4 md:hidden">
-                {users.map((u, idx) => (
-                  <motion.div 
-                    key={u.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.03 }}
-                    className="flex flex-col gap-4 p-5 border border-border/50 rounded-2xl bg-card shadow-sm hover:shadow-md transition-shadow relative"
-                  >
-                    <div className="flex justify-between items-start gap-4">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-12 w-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md shrink-0 text-lg">
-                          {u.full_name?.charAt(0) || u.email.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-bold text-foreground text-base truncate">{u.full_name || 'Anonymous User'}</p>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1.5 truncate">
-                            <Mail className="h-3.5 w-3.5 shrink-0" /> {u.email}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 py-3 border-y border-border/50">
-                      <div>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Access Level</p>
-                        <Badge className={cn("px-2.5 py-1 rounded-lg border-none shadow-sm font-bold uppercase tracking-tighter text-[10px]", ROLE_COLORS[u.role || 'student'])} variant="outline">
-                          {u.role || 'student'}
-                        </Badge>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Join Date</p>
-                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 text-nowrap">
-                           <Calendar className="h-3.5 w-3.5 opacity-50 shrink-0" />
-                           {new Date(u.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex justify-between items-center pt-1">
-                      <div className="flex items-center gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-10 w-10 rounded-xl text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border-border/50"
-                          onClick={() => setEditingUser(u)}
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-10 w-10 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors border-border/50"
-                          onClick={() => setDeletingUser(u)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      
-                      <Select
-                        value={u.role || 'student'}
-                        onValueChange={(val) => handleRoleChange(u, val)}
-                        disabled={updatingRole === u.user_id}
-                      >
-                        <SelectTrigger className="w-[140px] h-10 rounded-xl border-border/50 bg-background/50 hover:bg-background transition-all shadow-sm font-bold text-xs ring-offset-background">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-border/50 shadow-xl backdrop-blur-xl z-[100]">
-                          <SelectItem value="student" className="rounded-lg focus:bg-indigo-50 focus:text-indigo-700">Student</SelectItem>
-                          <SelectItem value="staff" className="rounded-lg focus:bg-indigo-50 focus:text-indigo-700">Staff</SelectItem>
-                          <SelectItem value="admin" className="rounded-lg focus:bg-rose-50 focus:text-rose-700 font-bold">Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </motion.div>
-                ))}
               </div>
             </CardContent>
           </Card>

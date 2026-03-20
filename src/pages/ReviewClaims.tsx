@@ -26,36 +26,24 @@ export default function ReviewClaims() {
   });
 
   const fetchClaims = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('claims')
-        .select('*, found_items(*), lost_reports(*)')
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      
-      // Fetch profiles for each unique student_id securely avoiding nulls
-      const claimsData = data || [];
-      const studentIds = [...new Set(claimsData.map((c: any) => c.student_id).filter(Boolean))];
-      const profilesMap: Record<string, any> = {};
-      
-      if (studentIds.length > 0) {
-        const { data: profiles, error: profError } = await supabase
-          .from('profiles')
-          .select('user_id, full_name, email')
-          .in('user_id', studentIds);
-        
-        if (profError) throw profError;
-        (profiles || []).forEach((p: any) => { profilesMap[p.user_id] = p; });
-      }
-      
-      setClaims(claimsData.map((c: any) => ({ ...c, profiles: profilesMap[c.student_id] || null })));
-    } catch (err: any) {
-      console.error(err);
-      toast.error('Failed to load claims');
-    } finally {
-      setLoading(false);
+    const { data } = await supabase
+      .from('claims')
+      .select('*, found_items(*), lost_reports(*)')
+      .order('created_at', { ascending: false });
+    
+    // Fetch profiles for each unique student_id
+    const claimsData = data || [];
+    const studentIds = [...new Set(claimsData.map((c: any) => c.student_id))];
+    const profilesMap: Record<string, any> = {};
+    if (studentIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, full_name, email')
+        .in('user_id', studentIds);
+      (profiles || []).forEach((p: any) => { profilesMap[p.user_id] = p; });
     }
+    setClaims(claimsData.map((c: any) => ({ ...c, profiles: profilesMap[c.student_id] || null })));
+    setLoading(false);
   };
 
   useEffect(() => {
