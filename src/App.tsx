@@ -7,22 +7,38 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
+/* ─── Seamless Chunk Reloading ─── */
+const lazyRetry = (componentImport: () => Promise<any>) =>
+  lazy(async () => {
+    try {
+      return await componentImport();
+    } catch (error) {
+      // If a deployment happens while a user has the app open, old chunks become 404s
+      if (error instanceof TypeError && 
+         (error.message.includes('Failed to fetch dynamically imported module') || 
+          error.message.includes('Importing a module script failed'))) {
+        window.location.reload();
+      }
+      throw error;
+    }
+  });
+
 /* ─── Lazy-loaded pages (code-splitting for performance) ─── */
-const Index = lazy(() => import("./pages/Index"));
-const Auth = lazy(() => import("./pages/Auth"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const FoundItems = lazy(() => import("./pages/FoundItems"));
-const RegisterItem = lazy(() => import("./pages/RegisterItem"));
-const MyReports = lazy(() => import("./pages/MyReports"));
-const MyMatches = lazy(() => import("./pages/MyMatches"));
-const MyClaims = lazy(() => import("./pages/MyClaims"));
-const ReviewClaims = lazy(() => import("./pages/ReviewClaims"));
-const AdminStats = lazy(() => import("./pages/AdminStats"));
-const AdminUsers = lazy(() => import("./pages/AdminUsers"));
-const AdminAudit = lazy(() => import("./pages/AdminAudit"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Profile = lazy(() => import("./pages/Profile"));
+const Index = lazyRetry(() => import("./pages/Index"));
+const Auth = lazyRetry(() => import("./pages/Auth"));
+const Dashboard = lazyRetry(() => import("./pages/Dashboard"));
+const FoundItems = lazyRetry(() => import("./pages/FoundItems"));
+const RegisterItem = lazyRetry(() => import("./pages/RegisterItem"));
+const MyReports = lazyRetry(() => import("./pages/MyReports"));
+const MyMatches = lazyRetry(() => import("./pages/MyMatches"));
+const MyClaims = lazyRetry(() => import("./pages/MyClaims"));
+const ReviewClaims = lazyRetry(() => import("./pages/ReviewClaims"));
+const AdminStats = lazyRetry(() => import("./pages/AdminStats"));
+const AdminUsers = lazyRetry(() => import("./pages/AdminUsers"));
+const AdminAudit = lazyRetry(() => import("./pages/AdminAudit"));
+const NotFound = lazyRetry(() => import("./pages/NotFound"));
+const ResetPassword = lazyRetry(() => import("./pages/ResetPassword"));
+const Profile = lazyRetry(() => import("./pages/Profile"));
 
 /* ─── QueryClient with stale-while-revalidate for snappier UX ─── */
 const queryClient = new QueryClient({

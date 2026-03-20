@@ -1,0 +1,15 @@
+src/pages/AdminAudit.tsx
+src/pages/AdminStats.tsx
+src/pages/AdminUsers.tsx
+src/pages/Auth.tsx
+src/pages/Dashboard.tsx
+src/pages/FoundItems.tsx
+src/pages/Index.tsx
+src/pages/MyClaims.tsx
+src/pages/MyMatches.tsx
+src/pages/MyReports.tsx
+src/pages/NotFound.tsx
+src/pages/Profile.tsx
+src/pages/RegisterItem.tsx
+src/pages/ResetPassword.tsx
+src/pages/ReviewClaims.tsx
