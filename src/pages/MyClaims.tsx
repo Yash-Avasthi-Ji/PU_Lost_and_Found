@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { SignedImage } from '@/components/SignedImage';
 import { Label } from '@/components/ui/label';
 import { Eye, Tag, Info, Clock, CheckCircle, XCircle, ClipboardCheck, MapPin, Calendar } from 'lucide-react';
@@ -183,6 +183,9 @@ export default function MyClaims() {
         {/* Claim Detail Dialog */}
         <Dialog open={!!selectedClaim} onOpenChange={(o) => (!o && setSelectedClaim(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+            <DialogTitle className="sr-only">
+              {selectedClaim?.found_items?.title ? `Claim details for ${selectedClaim.found_items.title}` : 'Claim details'}
+            </DialogTitle>
             <DialogDescription className="sr-only">
               Detailed view of your claim for a found item, including item details and status.
             </DialogDescription>

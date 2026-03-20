@@ -252,6 +252,12 @@ export default function ReviewClaims() {
         {/* Claim Detail Dialog */}
         <Dialog open={!!detailDialog} onOpenChange={(o) => (!o && setDetailDialog(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+            <DialogTitle className="sr-only">
+              {detailDialog?.found_items?.title ? `Claim review for ${detailDialog.found_items.title}` : 'Claim review details'}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Review claim information, claimant identity, and item comparison details.
+            </DialogDescription>
             {detailDialog && (
               <div className="flex flex-col">
                 <div className="w-full h-48 bg-muted relative">

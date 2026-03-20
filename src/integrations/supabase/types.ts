@@ -191,21 +191,36 @@ export type Database = {
           created_at: string
           found_item_id: string
           id: string
+          last_scored_at: string
           lost_report_id: string
+          match_reasons: string[]
+          match_summary: string | null
+          match_tier: string
+          score_breakdown: Json
         }
         Insert: {
           confidence?: number
           created_at?: string
           found_item_id: string
           id?: string
+          last_scored_at?: string
           lost_report_id: string
+          match_reasons?: string[]
+          match_summary?: string | null
+          match_tier?: string
+          score_breakdown?: Json
         }
         Update: {
           confidence?: number
           created_at?: string
           found_item_id?: string
           id?: string
+          last_scored_at?: string
           lost_report_id?: string
+          match_reasons?: string[]
+          match_summary?: string | null
+          match_tier?: string
+          score_breakdown?: Json
         }
         Relationships: [
           {
@@ -367,6 +382,21 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      run_advanced_matching: {
+        Args: {
+          p_found_item_id?: string | null
+          p_lost_report_id?: string | null
+          p_notify?: boolean
+        }
+        Returns: {
+          confidence: number
+          found_item_id: string
+          lost_report_id: string
+          match_summary: string
+          match_tier: string
+          should_match: boolean
+        }[]
       }
       reject_item_claim: { Args: { p_claim_id: string }; Returns: undefined }
       student_claim_item: {

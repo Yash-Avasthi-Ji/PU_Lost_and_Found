@@ -11,6 +11,12 @@ import { SignedImage } from '@/components/SignedImage';
 import { toast } from 'sonner';
 import { motion, type Variants } from 'framer-motion';
 
+const tierClasses: Record<string, string> = {
+  HIGH_CONFIDENCE: 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/25 dark:text-emerald-300',
+  STRONG: 'bg-blue-500/15 text-blue-700 ring-1 ring-blue-500/25 dark:text-blue-300',
+  POTENTIAL: 'bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/25 dark:text-amber-300',
+};
+
 export default function MyMatches() {
   const { user } = useAuth();
   const [matches, setMatches] = useState<any[]>([]);
@@ -186,8 +192,11 @@ export default function MyMatches() {
                       <div className="relative bg-background p-3 rounded-full shadow-lg ring-1 ring-border my-2">
                         <ArrowRight className="h-7 w-7 text-primary" />
                       </div>
-                      <div className={`relative mt-3 px-4 py-1.5 rounded-full text-sm font-black shadow-md backdrop-blur-md ${match.confidence >= 80 ? 'bg-success/20 text-success ring-1 ring-success/30' : match.confidence >= 50 ? 'bg-warning/20 text-warning ring-1 ring-warning/30' : 'bg-muted text-muted-foreground'}`}>
+                      <div className={`relative mt-3 px-4 py-1.5 rounded-full text-sm font-black shadow-md backdrop-blur-md ${tierClasses[match.match_tier] || 'bg-muted text-muted-foreground'}`}>
                         {Math.round(match.confidence)}% Match
+                      </div>
+                      <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                        {match.match_tier?.replace('_', ' ') || 'Potential'}
                       </div>
                     </div>
 
@@ -195,7 +204,7 @@ export default function MyMatches() {
                     <div className="xl:hidden flex items-center justify-center py-4 relative bg-muted/30">
                       <div className="absolute inset-x-0 mx-8 top-1/2 h-px bg-gradient-to-r from-transparent via-border to-transparent -translate-y-1/2"></div>
                       <div className="relative bg-background px-4 py-1.5 rounded-full shadow-md ring-1 ring-border flex items-center gap-3">
-                         <div className={`text-sm font-black ${match.confidence >= 80 ? 'text-success' : match.confidence >= 50 ? 'text-warning' : 'text-muted-foreground'}`}>
+                         <div className={`text-sm font-black ${match.match_tier === 'HIGH_CONFIDENCE' ? 'text-emerald-600 dark:text-emerald-300' : match.match_tier === 'STRONG' ? 'text-blue-600 dark:text-blue-300' : 'text-amber-600 dark:text-amber-300'}`}>
                           {Math.round(match.confidence)}% Match
                         </div>
                         <ArrowRight className="h-5 w-5 text-primary" />
@@ -222,6 +231,23 @@ export default function MyMatches() {
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
                           <h3 className="text-2xl font-bold truncate mb-2 text-foreground">{match.found_items?.title}</h3>
                           <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">{match.found_items?.description}</p>
+                          {match.match_summary && (
+                            <div className="mb-4 rounded-xl border border-primary/10 bg-primary/5 px-3 py-2 text-sm text-foreground/80">
+                              {match.match_summary}
+                            </div>
+                          )}
+                          {Array.isArray(match.match_reasons) && match.match_reasons.length > 0 && (
+                            <div className="mb-4 flex flex-wrap gap-2">
+                              {match.match_reasons.slice(0, 3).map((reason: string) => (
+                                <span
+                                  key={reason}
+                                  className="rounded-full bg-muted px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                                >
+                                  {reason}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           <div className="flex flex-wrap gap-2 text-xs font-semibold">
                             {match.found_items?.category && <span className="bg-background border border-border px-3 py-1.5 rounded-lg text-muted-foreground shadow-sm">{match.found_items.category}</span>}
                             {match.found_items?.brand && <span className="bg-background border border-border px-3 py-1.5 rounded-lg text-muted-foreground shadow-sm">{match.found_items.brand}</span>}

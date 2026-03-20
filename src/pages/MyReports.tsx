@@ -345,6 +345,9 @@ export default function MyReports() {
         {/* Report Detail Dialog */}
         <Dialog open={!!selectedReport} onOpenChange={(o) => (!o && setSelectedReport(null))}>
           <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-background/95 backdrop-blur-xl">
+            <DialogTitle className="sr-only">
+              {selectedReport?.title ? `Lost report details for ${selectedReport.title}` : 'Lost report details'}
+            </DialogTitle>
             <DialogDescription className="sr-only">
               Detailed view of the lost item report including description and status.
             </DialogDescription>
