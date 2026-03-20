@@ -46,6 +46,7 @@ export default function AdminUsers() {
   const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserWithRole | null>(null);
   const [isAddingUser, setIsAddingUser] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [newUser, setNewUser] = useState({ full_name: '', email: '', password: '', role: 'student' });
 
   const fetchUsers = async () => {
@@ -75,6 +76,8 @@ export default function AdminUsers() {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCreating) return;
+    setIsCreating(true);
     try {
       // 1. Create Auth user via signUp
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -103,6 +106,8 @@ export default function AdminUsers() {
       await fetchUsers();
     } catch (err: any) {
       toast.error(`Creation failed: ${err.message}`);
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -239,7 +244,9 @@ export default function AdminUsers() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button type="submit" className="w-full h-12 rounded-xl mt-2 font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-lg">Create Account</Button>
+                    <Button type="submit" disabled={isCreating} className="w-full h-12 rounded-xl mt-2 font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-lg">
+                      {isCreating ? 'Creating...' : 'Create Account'}
+                    </Button>
                   </form>
                 </DialogContent>
               </Dialog>
