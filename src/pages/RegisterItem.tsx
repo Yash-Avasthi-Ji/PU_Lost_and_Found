@@ -28,6 +28,17 @@ export default function RegisterItem() {
   const [customCategory, setCustomCategory] = useState('');
   const [customLocation, setCustomLocation] = useState('');
 
+  const refreshMatchesForFoundItem = async (foundItemId: string) => {
+    const { error } = await supabase.rpc('refresh_found_item_matches', {
+      p_found_item_id: foundItemId,
+    });
+
+    if (error) {
+      console.error('Failed to refresh matches for found item', error);
+      toast.warning('Item registered, but match refresh is still pending.');
+    }
+  };
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -62,17 +73,24 @@ export default function RegisterItem() {
         return;
       }
 
-      const { error } = await supabase.from('found_items').insert({
-        ...form,
-        category: finalCategory,
-        location_found: finalLocation,
-        image_url,
-        deposited_by: user.id,
-        status: 'STORED' as any,
-      });
-      if (error) throw error;
+      const { data: insertedItem, error } = await supabase
+        .from('found_items')
+        .insert({
+          ...form,
+          category: finalCategory,
+          location_found: finalLocation,
+          image_url,
+          deposited_by: user.id,
+          status: 'STORED' as any,
+        })
+        .select('id')
+        .single();
 
-      // Matching handled automatically by database triggers
+      if (error) throw error;
+      if (insertedItem?.id) {
+        await refreshMatchesForFoundItem(insertedItem.id);
+      }
+
       toast.success('Item registered successfully!');
       navigate('/found-items');
     } catch (err: any) {

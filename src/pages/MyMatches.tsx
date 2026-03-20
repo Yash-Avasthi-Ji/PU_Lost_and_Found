@@ -23,6 +23,15 @@ export default function MyMatches() {
   const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<string | null>(null);
 
+  const refreshMatches = useCallback(async () => {
+    if (!user) return;
+
+    const { error } = await supabase.rpc('refresh_my_matches');
+    if (error) {
+      console.error('Failed to refresh matches', error);
+    }
+  }, [user]);
+
   const fetchMatches = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
@@ -35,8 +44,23 @@ export default function MyMatches() {
   }, [user]);
 
   useEffect(() => {
-    void fetchMatches();
-  }, [fetchMatches]);
+    if (!user) return;
+
+    let isActive = true;
+
+    const loadMatches = async () => {
+      setLoading(true);
+      await refreshMatches();
+      if (!isActive) return;
+      await fetchMatches();
+    };
+
+    void loadMatches();
+
+    return () => {
+      isActive = false;
+    };
+  }, [fetchMatches, refreshMatches, user]);
 
   useEffect(() => {
     if (!user) return;

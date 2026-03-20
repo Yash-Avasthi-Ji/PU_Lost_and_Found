@@ -35,6 +35,17 @@ export default function MyReports() {
   const [customCategory, setCustomCategory] = useState('');
   const [customLocation, setCustomLocation] = useState('');
 
+  const refreshMatchesForReport = useCallback(async (reportId: string) => {
+    const { error } = await supabase.rpc('refresh_my_matches', {
+      p_lost_report_id: reportId,
+    });
+
+    if (error) {
+      console.error('Failed to refresh matches for report', error);
+      toast.warning('Report saved, but match refresh is still pending.');
+    }
+  }, []);
+
   const fetchReports = useCallback(async () => {
     if (!user) return;
     setFetching(true);
@@ -87,14 +98,24 @@ export default function MyReports() {
         return;
       }
 
-      const { error } = await supabase.from('lost_reports').insert({ 
-        ...form, 
-        category: finalCategory,
-        last_seen_location: finalLocation,
-        image_url, 
-        student_id: user.id 
-      });
+      const { data: insertedReport, error } = await supabase
+        .from('lost_reports')
+        .insert({
+          ...form,
+          category: finalCategory,
+          last_seen_location: finalLocation,
+          image_url,
+          student_id: user.id,
+        })
+        .select('id')
+        .single();
+
       if (error) throw error;
+
+      if (insertedReport?.id) {
+        await refreshMatchesForReport(insertedReport.id);
+      }
+
       toast.success('Report submitted successfully!');
       setOpen(false);
       setForm({ title: '', description: '', category: '', color: '', brand: '', last_seen_location: '', date_lost: new Date().toISOString().split('T')[0] });
@@ -103,7 +124,6 @@ export default function MyReports() {
       setImageFile(null);
       setImagePreview(null);
       await fetchReports();
-      // Matching handled automatically by database triggers
 
     } catch (err: any) {
       toast.error(err.message);

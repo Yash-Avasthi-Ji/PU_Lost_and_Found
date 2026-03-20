@@ -376,6 +376,28 @@ export type Database = {
         }
         Returns: undefined
       }
+      refresh_found_item_matches: {
+        Args: { p_found_item_id: string }
+        Returns: {
+          confidence: number
+          found_item_id: string
+          lost_report_id: string
+          match_summary: string
+          match_tier: string
+          should_match: boolean
+        }[]
+      }
+      refresh_my_matches: {
+        Args: { p_lost_report_id?: string | null }
+        Returns: {
+          confidence: number
+          found_item_id: string
+          lost_report_id: string
+          match_summary: string
+          match_tier: string
+          should_match: boolean
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
