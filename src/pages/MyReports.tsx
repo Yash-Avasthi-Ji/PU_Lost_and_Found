@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ITEM_CATEGORIES, CAMPUS_LOCATIONS } from '@/lib/types';
 import { uploadItemImage } from '@/lib/uploadImage';
 import { Plus, Calendar, MapPin, ImagePlus, X, Tag, Search } from 'lucide-react';
+import { SignedImage } from '@/components/SignedImage';
 
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -225,10 +226,10 @@ export default function MyReports() {
                 >
                   <div className="relative h-48 w-full bg-muted/30 overflow-hidden">
                      {r.image_url ? (
-                        <img 
-                          src={`${supabase.storage.from('item-images').getPublicUrl(r.image_url).data.publicUrl}`} 
-                          alt={r.title} 
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                        <SignedImage
+                          storagePath={r.image_url}
+                          alt={r.title}
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                         />
                      ) : (
                         <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50 border-b">
